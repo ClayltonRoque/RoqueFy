@@ -2,8 +2,8 @@ import AntDesign from "@expo/vector-icons/AntDesign";
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 import React from "react";
-import HomeScreen from "../screens/HomeScreen";
-import MusicsScreen from "../screens/MusicsScreen";
+import HomeStack from "./HomeStack";
+import PlaylistStack from "./PlaylistStack";
 
 const Tab = createBottomTabNavigator();
 
@@ -24,7 +24,7 @@ export default function TabNavigator() {
             <AntDesign name="home" size={size} color={color} />
           ),
         }}
-        component={HomeScreen}
+        component={HomeStack}
       />
       <Tab.Screen
         name="Playlists"
@@ -37,7 +37,7 @@ export default function TabNavigator() {
             />
           ),
         }}
-        component={MusicsScreen}
+        component={PlaylistStack}
       />
     </Tab.Navigator>
   );

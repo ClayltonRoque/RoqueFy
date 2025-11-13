@@ -1,4 +1,5 @@
 import Feather from "@expo/vector-icons/Feather";
+import { useNavigation } from "@react-navigation/native";
 import React, { useState } from "react";
 import {
   Image,
@@ -11,12 +12,17 @@ import {
   View,
 } from "react-native";
 
+import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
+import type { HomeStackParamList } from "../navigation/HomeStack";
+
 export default function HomeScreen() {
   const [modalVisible, setModalVisible] = useState(false);
   const [musicLink, setMusicLink] = useState("");
   const [lyrics, setLyrics] = useState("");
   const [musics, setMusics] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
+  const navigation =
+    useNavigation<NativeStackNavigationProp<HomeStackParamList>>();
 
   // Função para extrair o ID do vídeo do YouTube
   function getYouTubeId(url: string): string | null {
@@ -93,38 +99,53 @@ export default function HomeScreen() {
             </Text>
           </TouchableOpacity>
         ) : (
-          <ScrollView style={{ width: "100%" }}>
-            {musics.map((music, idx) => (
-              <View key={idx} style={styles.musicCard}>
-                {music.thumbnail ? (
-                  <View style={{ flexDirection: "row", alignItems: "center" }}>
-                    <View style={styles.thumbnailWrapper}>
-                      <Image
-                        source={{ uri: music.thumbnail }}
-                        style={{ width: 64, height: 64, borderRadius: 8 }}
-                        resizeMode="cover"
-                      />
+          <>
+            <ScrollView style={{ width: "100%" }}>
+              {musics.map((music, idx) => (
+                <TouchableOpacity
+                  key={idx}
+                  style={styles.musicCard}
+                  activeOpacity={0.8}
+                  onPress={() =>
+                    navigation.navigate("MusicDetail", {
+                      title: music.title,
+                      link: music.link,
+                      thumbnail: music.thumbnail,
+                      author: music.author || "Desconhecido",
+                    })
+                  }
+                >
+                  {music.thumbnail ? (
+                    <View
+                      style={{ flexDirection: "row", alignItems: "center" }}
+                    >
+                      <View style={styles.thumbnailWrapper}>
+                        <Image
+                          source={{ uri: music.thumbnail }}
+                          style={{ width: 64, height: 64, borderRadius: 8 }}
+                          resizeMode="cover"
+                        />
+                      </View>
+                      <View style={{ marginLeft: 16 }}>
+                        <Text style={styles.musicTitle}>{music.title}</Text>
+                        <Text style={styles.musicLink}>{music.link}</Text>
+                      </View>
                     </View>
-                    <View style={{ marginLeft: 16 }}>
-                      <Text style={styles.musicTitle}>{music.title}</Text>
-                      <Text style={styles.musicLink}>{music.link}</Text>
-                    </View>
-                  </View>
-                ) : (
-                  <Text style={styles.musicTitle}>{music.title}</Text>
-                )}
-              </View>
-            ))}
+                  ) : (
+                    <Text style={styles.musicTitle}>{music.title}</Text>
+                  )}
+                </TouchableOpacity>
+              ))}
+            </ScrollView>
+            {/* Floating Action Button */}
             <TouchableOpacity
-              style={styles.addMusicButton}
+              style={styles.fab}
               onPress={() => setModalVisible(true)}
+              activeOpacity={0.85}
             >
-              <Feather name="plus" size={24} color="#fff" />
-              <Text style={{ color: "#fff", marginLeft: 8 }}>
-                Adicionar música
-              </Text>
+              <Feather name="plus" size={28} color="#fff" />
             </TouchableOpacity>
-          </ScrollView>
+          </>
         )}
         <Modal
           visible={modalVisible}
@@ -284,14 +305,23 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
   addMusicButton: {
-    flexDirection: "row",
-    alignItems: "center",
+    // Deprecated: replaced by floating action button (fab)
+    display: "none",
+  },
+  fab: {
+    position: "absolute",
+    right: 24,
+    bottom: 24,
     backgroundColor: "#1c1c1e",
-    borderRadius: 8,
-    paddingVertical: 12,
-    paddingHorizontal: 20,
-    alignSelf: "center",
-    marginTop: 8,
-    marginBottom: 24,
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    alignItems: "center",
+    justifyContent: "center",
+    elevation: 4,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.2,
+    shadowRadius: 4,
   },
 });
