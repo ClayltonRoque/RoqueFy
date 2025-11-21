@@ -1,67 +1,38 @@
+import Feather from "@expo/vector-icons/Feather";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
-import { useNavigation, useRoute } from "@react-navigation/native";
+import { RouteProp, useNavigation, useRoute } from "@react-navigation/native";
 import React, { useState } from "react";
-import {
-  FlatList,
-  StyleSheet,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  View,
-} from "react-native";
-
-interface MusicItem {
-  id: string;
-  title: string;
-  thumbnail?: string;
-}
-
-interface PlaylistDetailRouteParams {
-  playlistId: string;
-  title: string;
-  items: MusicItem[];
-}
+import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import FormModal from "../components/FormModal";
+import MusicList from "../components/MusicList";
+import type { PlaylistStackParamList } from "../navigation/PlaylistStack";
+import { sharedStyles } from "../styles/shared";
 
 export default function PlaylistDetailScreen() {
   const navigation = useNavigation();
-  const route = useRoute();
-  const { playlistId, title, items } =
-    route.params as PlaylistDetailRouteParams;
-  const [showAddInput, setShowAddInput] = useState(false);
+  const route = useRoute<RouteProp<PlaylistStackParamList, "PlaylistDetail">>();
+  const [modalVisible, setModalVisible] = useState(false);
   const [musicLink, setMusicLink] = useState("");
-  const [playlistItems, setPlaylistItems] = useState<MusicItem[]>(
-    items.slice(-3).reverse()
-  );
+  const [lyrics, setLyrics] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [musics, setMusics] = useState<any[]>([]);
 
-  // Função para extrair o ID do vídeo do YouTube
-  function getYouTubeId(url: string): string | null {
-    const regExp =
-      /(?:youtube[.]com\/(?:[^\/\n\s]+\/\S+\/|(?:v|e(?:mbed)?|shorts)\/|.*[?&]v=)|youtu[.]be\/)([\w-]{11})/;
-    const match = url.match(regExp);
-    return match ? match[1] : null;
-  }
+  const title = route.params.title || "Playlist";
 
-  // Função para buscar título do vídeo do YouTube
-  async function fetchYouTubeTitle(videoId: string): Promise<string> {
-    try {
-      const response = await fetch(
-        `https://www.youtube.com/oembed?url=https://www.youtube.com/watch?v=${videoId}&format=json`
-      );
-      if (!response.ok) throw new Error("Erro ao buscar título");
-      const data = await response.json();
-      return data.title;
-    } catch {
-      return "Título não encontrado";
-    }
-  }
-
-  async function handleAddMusic() {
-    const videoId = getYouTubeId(musicLink);
-    if (!videoId) return;
-    const title = await fetchYouTubeTitle(videoId);
-    setPlaylistItems((prev) => [{ id: videoId, title }, ...prev].slice(0, 3));
+  function handleSave() {
+    setLoading(true);
+    setMusics([
+      ...musics,
+      {
+        link: musicLink,
+        lyrics,
+      },
+    ]);
+    setLyrics("");
+    // lógica de salvar música na playlist
+    setModalVisible(false);
     setMusicLink("");
-    setShowAddInput(false);
+    setLoading(false);
   }
 
   return (
@@ -73,60 +44,50 @@ export default function PlaylistDetailScreen() {
         <MaterialIcons name="arrow-back" size={28} color="#fff" />
       </TouchableOpacity>
       <View style={styles.header}>
-        <Text style={styles.title}>{title}</Text>
+        <Text style={sharedStyles.title}>{title}</Text>
       </View>
-      {showAddInput ? (
-        <View style={{ width: "100%", flexDirection: "row", marginBottom: 16 }}>
-          <TextInput
-            style={[styles.input, { flex: 1, marginBottom: 0 }]}
-            placeholder="Cole o link do YouTube"
-            placeholderTextColor="#aaa"
-            value={musicLink}
-            onChangeText={setMusicLink}
-          />
-          <TouchableOpacity
-            onPress={handleAddMusic}
-            style={{
-              marginLeft: 8,
-              backgroundColor: "#4f8cff",
-              borderRadius: 8,
-              padding: 12,
-              justifyContent: "center",
-              alignItems: "center",
-            }}
-          >
-            <MaterialIcons name="check" size={24} color="#fff" />
-          </TouchableOpacity>
-        </View>
-      ) : (
+
+      {musics.length === 0 ? (
         <TouchableOpacity
-          style={{
-            backgroundColor: "#4f8cff",
-            borderRadius: 8,
-            padding: 12,
-            marginBottom: 16,
-            flexDirection: "row",
-            alignItems: "center",
-          }}
-          onPress={() => setShowAddInput(true)}
+          style={{ flex: 1, justifyContent: "center", alignItems: "center" }}
+          onPress={() => setModalVisible(true)}
         >
-          <MaterialIcons name="add" size={24} color="#fff" />
-          <Text style={{ color: "#fff", marginLeft: 8 }}>Adicionar música</Text>
+          <Feather name="music" size={56} color="white" />
+          <View style={{ marginTop: 24 }}></View>
+          <Text style={{ color: "#fff", fontSize: 20 }}>
+            Adicione sua primeira música
+          </Text>
+          <Text style={{ color: "#fff", opacity: 0.4 }}>
+            Clique aqui para começar
+          </Text>
         </TouchableOpacity>
+      ) : (
+        <MusicList musics={musics} navigation={navigation} />
       )}
-      <FlatList
-        data={playlistItems}
-        keyExtractor={(item) => item.id}
-        renderItem={({ item }) => (
-          <View style={styles.musicCard}>
-            <Text style={styles.musicTitle}>{item.title}</Text>
-          </View>
-        )}
-        ListEmptyComponent={
-          <Text style={styles.emptyText}>Nenhuma música encontrada</Text>
-        }
-        style={{ width: "100%" }}
-      />
+      <FormModal
+        visible={modalVisible}
+        onClose={() => setModalVisible(false)}
+        title="Adicionar Música"
+        inputProps={{
+          placeholder: "Link da música",
+          placeholderTextColor: "#888",
+          value: musicLink,
+          onChangeText: setMusicLink,
+          autoCapitalize: "none",
+          autoCorrect: false,
+        }}
+        onSave={handleSave}
+        loading={loading}
+        disableSave={!musicLink}
+      ></FormModal>
+
+      <TouchableOpacity
+        style={styles.fab}
+        onPress={() => setModalVisible(true)}
+        activeOpacity={0.85}
+      >
+        <MaterialIcons name="add" size={28} color="#fff" />
+      </TouchableOpacity>
     </View>
   );
 }
@@ -135,7 +96,8 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: "#22223b",
-    padding: 16,
+    paddingVertical: "15%",
+    paddingHorizontal: "5%",
     alignItems: "center",
   },
   backButton: {
@@ -146,50 +108,20 @@ const styles = StyleSheet.create({
     alignItems: "center",
     marginBottom: 24,
   },
-  thumbnail: {
-    width: 100,
-    height: 100,
-    borderRadius: 16,
-    backgroundColor: "#444",
-    marginBottom: 12,
-  },
-  title: {
-    color: "#fff",
-    fontSize: 22,
-    fontWeight: "bold",
-    textAlign: "center",
-  },
-  input: {
-    width: "100%",
-    backgroundColor: "#2a2a40",
-    color: "#fff",
-    borderRadius: 8,
-    padding: 12,
-    marginBottom: 16,
-    fontSize: 16,
-  },
-  musicCard: {
-    flexDirection: "row",
+  fab: {
+    position: "absolute",
+    right: 24,
+    bottom: 24,
+    backgroundColor: "#1c1c1e",
+    width: 56,
+    height: 56,
+    borderRadius: 28,
     alignItems: "center",
-    backgroundColor: "#2a2a40",
-    borderRadius: 8,
-    padding: 12,
-    marginBottom: 12,
-  },
-  musicThumbnail: {
-    width: 48,
-    height: 48,
-    borderRadius: 8,
-    backgroundColor: "#666",
-    marginRight: 12,
-  },
-  musicTitle: {
-    color: "#fff",
-    fontSize: 16,
-  },
-  emptyText: {
-    color: "#aaa",
-    textAlign: "center",
-    marginTop: 24,
+    justifyContent: "center",
+    elevation: 4,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.2,
+    shadowRadius: 4,
   },
 });
