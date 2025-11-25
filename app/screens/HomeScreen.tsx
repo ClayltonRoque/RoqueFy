@@ -1,4 +1,5 @@
 import Feather from "@expo/vector-icons/Feather";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useNavigation } from "@react-navigation/native";
 import React, { useState } from "react";
 import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
@@ -18,15 +19,24 @@ export default function HomeScreen() {
   const navigation =
     useNavigation<NativeStackNavigationProp<HomeStackParamList>>();
 
+  React.useEffect(() => {
+    // Carregar músicas salvas ao iniciar
+    AsyncStorage.getItem("musics").then((saved) => {
+      if (saved) setMusics(JSON.parse(saved));
+    });
+  }, []);
+
   async function handleSave() {
     setLoading(true);
-    setMusics([
+    const newMusics = [
       ...musics,
       {
         link: musicLink,
         lyrics,
       },
-    ]);
+    ];
+    setMusics(newMusics);
+    await AsyncStorage.setItem("musics", JSON.stringify(newMusics));
     setModalVisible(false);
     setMusicLink("");
     setLyrics("");
@@ -64,6 +74,13 @@ export default function HomeScreen() {
         ) : (
           <MusicList musics={musics} navigation={navigation} />
         )}
+        <TouchableOpacity
+          style={styles.fab}
+          onPress={() => setModalVisible(true)}
+          activeOpacity={0.85}
+        >
+          <Feather name="plus" size={28} color="#fff" />
+        </TouchableOpacity>
         <FormModal
           visible={modalVisible}
           onClose={() => setModalVisible(false)}

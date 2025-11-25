@@ -1,5 +1,6 @@
 import Feather from "@expo/vector-icons/Feather";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { RouteProp, useNavigation, useRoute } from "@react-navigation/native";
 import React, { useState } from "react";
 import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
@@ -19,19 +20,32 @@ export default function PlaylistDetailScreen() {
 
   const title = route.params.title || "Playlist";
 
-  function handleSave() {
+  React.useEffect(() => {
+    // Carregar músicas salvas ao iniciar
+    AsyncStorage.getItem("playlist_" + route.params.playlistId).then(
+      (saved) => {
+        if (saved) setMusics(JSON.parse(saved));
+      }
+    );
+  }, [route.params.playlistId]);
+
+  async function handleSave() {
     setLoading(true);
-    setMusics([
+    const newMusics = [
       ...musics,
       {
         link: musicLink,
         lyrics,
       },
-    ]);
-    setLyrics("");
-    // lógica de salvar música na playlist
+    ];
+    setMusics(newMusics);
+    await AsyncStorage.setItem(
+      "playlist_" + route.params.playlistId,
+      JSON.stringify(newMusics)
+    );
     setModalVisible(false);
     setMusicLink("");
+    setLyrics("");
     setLoading(false);
   }
 

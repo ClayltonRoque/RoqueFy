@@ -1,4 +1,5 @@
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import React, { useState } from "react";
@@ -40,21 +41,28 @@ export default function MusicsScreen() {
   const navigation =
     useNavigation<NativeStackNavigationProp<PlaylistStackParamList>>();
 
+  React.useEffect(() => {
+    // Carregar playlists salvas ao iniciar
+    AsyncStorage.getItem("playlists").then((saved) => {
+      if (saved) setPlaylists(JSON.parse(saved));
+    });
+  }, []);
+
   const openModal = () => setModalVisible(true);
   const closeModal = () => {
     setModalVisible(false);
     setPlaylistTitle("");
   };
-  const handleSave = () => {
+  const handleSave = async () => {
     if (!playlistTitle.trim()) return;
-    setPlaylists((prev) => [
-      ...prev,
-      {
-        id: Date.now().toString(),
-        title: playlistTitle,
-        items: [],
-      },
-    ]);
+    const newPlaylist = {
+      id: Date.now().toString(),
+      title: playlistTitle,
+      items: [],
+    };
+    const newPlaylists = [...playlists, newPlaylist];
+    setPlaylists(newPlaylists);
+    await AsyncStorage.setItem("playlists", JSON.stringify(newPlaylists));
     closeModal();
   };
 
@@ -68,7 +76,7 @@ export default function MusicsScreen() {
           navigation.navigate("PlaylistDetail", {
             playlistId: playlist.id,
             title: playlist.title,
-            items: playlist.items,
+            items: [],
           })
         }
         activeOpacity={0.8}
