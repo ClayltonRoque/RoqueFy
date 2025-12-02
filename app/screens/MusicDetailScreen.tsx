@@ -1,8 +1,11 @@
 import { Feather } from "@expo/vector-icons";
 import { RouteProp, useNavigation, useRoute } from "@react-navigation/native";
+import { Directory, File, Paths } from "expo-file-system";
 import React, { useState } from "react";
 import {
+  Alert,
   Linking,
+  Platform,
   StyleSheet,
   Text,
   TouchableOpacity,
@@ -36,6 +39,70 @@ export default function MusicDetailScreen() {
 
   const videoId = getYouTubeId(link);
   // videoId já extraído
+
+  // Função para baixar arquivo usando expo-file-system (nova API)
+  async function baixarArquivo(downloadUrl: string) {
+    // Extrai apenas o nome sanitizado da URL
+    const fileName =
+      downloadUrl.substring(downloadUrl.lastIndexOf("/") + 1) || "musica.mp3";
+    if (Platform.OS === "web") {
+      // Download via link no navegador
+      const link = document.createElement("a");
+      link.href = downloadUrl;
+      link.download = fileName;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    } else {
+      // Download via expo-file-system no mobile
+      const destination = new Directory(Paths.cache, "musicas");
+      try {
+        try {
+          await destination.create();
+        } catch (err: any) {
+          if (!err.message?.includes("already exists")) {
+            throw err;
+          }
+        }
+        const output = await File.downloadFileAsync(
+          downloadUrl,
+          destination,
+          fileName
+        );
+        console.log("Arquivo existe:", output.exists);
+        console.log("URI do arquivo:", output.uri);
+        Alert.alert("Download concluído", output.uri);
+      } catch (error: any) {
+        Alert.alert("Erro ao baixar", error.message);
+      }
+    }
+  }
+
+  // Função para chamar o backend e baixar a música
+  async function handleDownload() {
+    try {
+      const response = await fetch(
+        "https://af61c7cc9e25.ngrok-free.app/baixar",
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({ url: link }),
+        }
+      );
+      const data = await response.json();
+      const downloadUrl = data.download_url;
+      console.log("/baixar preview:", downloadUrl);
+      if (response.ok && downloadUrl) {
+        baixarArquivo(downloadUrl);
+      } else {
+        Alert.alert("Erro", "Não foi possível iniciar o download.");
+      }
+    } catch (error) {
+      Alert.alert("Erro", "Falha ao conectar ao servidor.");
+    }
+  }
 
   return (
     <View style={{ flex: 1, backgroundColor: "#22223b" }}>
@@ -89,6 +156,22 @@ export default function MusicDetailScreen() {
         >
           {link}
         </Text>
+
+        {/* Botão para baixar a música */}
+        <TouchableOpacity
+          style={styles.downloadButton}
+          onPress={handleDownload}
+        >
+          <Feather
+            name="download"
+            size={20}
+            color="#fff"
+            style={{ marginRight: 8 }}
+          />
+          <Text style={{ color: "#fff", fontWeight: "bold" }}>
+            Baixar Música
+          </Text>
+        </TouchableOpacity>
       </View>
     </View>
   );
@@ -98,41 +181,44 @@ const styles = StyleSheet.create({
   header: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#1c1c1e",
-    paddingTop: 48,
-    paddingBottom: 16,
     paddingHorizontal: 16,
+    paddingTop: 50,
+    paddingBottom: 16,
+    backgroundColor: "#22223b",
   },
   backButton: {
     marginRight: 16,
-    padding: 4,
   },
   headerTitle: {
-    color: "#fff",
-    fontSize: 20,
+    fontSize: 18,
     fontWeight: "bold",
+    color: "#fff",
   },
   videoContainer: {
-    width: "100%",
-    aspectRatio: 16 / 9,
-    backgroundColor: "#000",
-    borderRadius: 12,
-    overflow: "hidden",
-    marginTop: 16,
+    margin: 16,
   },
   detailsContainer: {
-    marginTop: 24,
-    paddingHorizontal: 24,
+    padding: 16,
   },
   label: {
-    color: "#aaa",
-    fontSize: 14,
-    marginTop: 12,
+    fontSize: 16,
     fontWeight: "bold",
+    color: "#fff",
+    marginTop: 16,
+    marginBottom: 4,
   },
   value: {
-    color: "#fff",
-    fontSize: 16,
-    marginTop: 2,
+    fontSize: 14,
+    color: "#ccc",
+    marginBottom: 8,
+  },
+  downloadButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: "#28a745",
+    padding: 12,
+    borderRadius: 8,
+    marginTop: 20,
+    justifyContent: "center",
   },
 });
