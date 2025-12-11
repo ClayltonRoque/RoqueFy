@@ -36,20 +36,12 @@ export default function FormModal({
         {...inputProps}
         style={[sharedStyles.input, inputProps.style]}
       />
-      <TextInput
-        style={sharedStyles.textArea}
-        placeholder="Letra da música"
-        placeholderTextColor="#888"
-        multiline
-        numberOfLines={6}
-        textAlignVertical="top"
-      />
       {children}
       <View
         style={{
           flexDirection: "row",
           width: "100%",
-          justifyContent: "flex-end",
+          justifyContent: "center",
           marginTop: 16,
         }}
       >

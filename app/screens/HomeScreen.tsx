@@ -1,6 +1,7 @@
 import Feather from "@expo/vector-icons/Feather";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useNavigation } from "@react-navigation/native";
+import Constants from "expo-constants";
 import React, { useState } from "react";
 import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import FormModal from "../components/FormModal";
@@ -26,8 +27,62 @@ export default function HomeScreen() {
     });
   }, []);
 
+  async function searchGenius(query: string) {
+    console.log("Searching Genius for:", query);
+
+    const token = Constants.expoConfig?.extra?.GENIUS_API_KEY;
+
+    const res = await fetch(
+      `https://api.genius.com/search?q=${encodeURIComponent(query)}`,
+      {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      }
+    );
+
+    const data = await res.json();
+
+    return data.response;
+  }
+
+  function getYouTubeId(url: string): string | null {
+    const regExp =
+      /(?:youtube[.]com\/(?:[^\/\n\s]+\/\S+\/|(?:v|e(?:mbed)?|shorts)\/|.*[?&]v=)|youtu[.]be\/)([\w-]{11})/;
+    const match = url.match(regExp);
+    return match ? match[1] : null;
+  }
+
   async function handleSave() {
     setLoading(true);
+
+    const youtubeKeyApi = Constants.expoConfig?.extra?.YOUTUBE_API_KEY;
+    const videoId = getYouTubeId(musicLink);
+
+    const url = `https://www.googleapis.com/youtube/v3/videos?fields=items(id,snippet(channelTitle,title,thumbnails),statistics)&part=snippet,statistics&id=${videoId}&key=${youtubeKeyApi}`;
+
+    const response = await fetch(url);
+
+    const json = await response.json();
+
+    if (!json.items || json.items.length === 0) {
+      throw new Error("Vídeo não encontrado ou API sem permissão");
+    }
+
+    // const geniusResults = await searchGenius(json.items[0].snippet.title);
+
+    // console.log(geniusResults);
+
+    const geniusResults = await searchGenius(json.items[0].snippet.title);
+    geniusResults.forEach((hit) => {
+      const song = hit.result;
+      console.log(song.title); // título da música
+      console.log(song.primary_artist.name); // nome do artista
+      console.log(song.url); // link para a página da música no Genius
+    });
+
+    // console.log(json.items[0]);
+
     const newMusics = [
       ...musics,
       {
