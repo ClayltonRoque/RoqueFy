@@ -1,11 +1,12 @@
 import { Feather } from "@expo/vector-icons";
 import { RouteProp, useNavigation, useRoute } from "@react-navigation/native";
-import { Directory, File, Paths } from "expo-file-system";
+import { File, Paths } from "expo-file-system";
+import { shareAsync } from "expo-sharing";
+import { fetch } from "expo/fetch";
 import React, { useState } from "react";
 import {
   Alert,
   Linking,
-  Platform,
   StyleSheet,
   Text,
   TouchableOpacity,
@@ -13,7 +14,6 @@ import {
 } from "react-native";
 import YoutubePlayer from "react-native-youtube-iframe";
 
-// Ajuste o tipo conforme necessário para o seu app
 export type MusicDetailParams = {
   title: string;
   link: string;
@@ -26,63 +26,70 @@ type MusicDetailRouteProp = RouteProp<{ params: MusicDetailParams }, "params">;
 export default function MusicDetailScreen() {
   const route = useRoute<MusicDetailRouteProp>();
   const navigation = useNavigation();
-  const { title, link, author } = route.params;
+  const { link } = route.params;
   const [playerError, setPlayerError] = useState(false);
+  const [videoId, setVideoId] = useState<string | null>(null);
+  const [youtubeInfo, setYouTubeInfo] = useState<{
+    title: string;
+    author: string;
+    thumbnail: string;
+  } | null>(null);
 
-  // Extrai o ID do vídeo do YouTube
-  function getYouTubeId(url: string): string | null {
-    const regExp =
-      /(?:youtube[.]com\/(?:[^\/\n\s]+\/\S+\/|(?:v|e(?:mbed)?|shorts)\/|.*[?&]v=)|youtu[.]be\/)([\w-]{11})/;
-    const match = url.match(regExp);
-    return match ? match[1] : null;
-  }
+  async function getYouTubeInfo(url: string) {
+    try {
+      const response = await fetch(
+        `https://www.youtube.com/oembed?url=${encodeURIComponent(
+          url
+        )}&format=json`
+      );
 
-  const videoId = getYouTubeId(link);
-  // videoId já extraído
+      if (!response.ok) throw new Error("Vídeo não encontrado");
 
-  // Função para baixar arquivo usando expo-file-system (nova API)
-  async function baixarArquivo(downloadUrl: string) {
-    // Extrai apenas o nome sanitizado da URL
-    const fileName =
-      downloadUrl.substring(downloadUrl.lastIndexOf("/") + 1) || "musica.mp3";
-    if (Platform.OS === "web") {
-      // Download via link no navegador
-      const link = document.createElement("a");
-      link.href = downloadUrl;
-      link.download = fileName;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-    } else {
-      // Download via expo-file-system no mobile
-      const destination = new Directory(Paths.cache, "musicas");
-      try {
-        try {
-          await destination.create();
-        } catch (err: any) {
-          if (!err.message?.includes("already exists")) {
-            throw err;
-          }
-        }
-        const output = await File.downloadFileAsync(
-          downloadUrl,
-          destination,
-          fileName
-        );
-        console.log("Arquivo existe:", output.exists);
-        console.log("URI do arquivo:", output.uri);
-        Alert.alert("Download concluído", output.uri);
-      } catch (error: any) {
-        Alert.alert("Erro ao baixar", error.message);
-      }
+      const data = await response.json();
+
+      setYouTubeInfo({
+        title: data.title,
+        author: data.author_name,
+        thumbnail: data.thumbnail_url,
+      });
+    } catch (error) {
+      console.log("Erro:", error);
+      return null;
     }
   }
 
-  // Função para chamar o backend e baixar a música
+  function getYouTubeId(url: string) {
+    const regExp =
+      /(?:youtube[.]com\/(?:[^\/\n\s]+\/\S+\/|(?:v|e(?:mbed)?|shorts)\/|.*[?&]v=)|youtu[.]be\/)([\w-]{11})/;
+    const match = url.match(regExp);
+
+    if (match) {
+      setVideoId(match[1]);
+    } else {
+      setVideoId(null);
+    }
+  }
+
+  async function baixarArquivo(downloadUrl: string) {
+    const fileName = downloadUrl.split("/").pop() || "musica.mp3";
+    try {
+      const response = await fetch(downloadUrl);
+      const src = new File(Paths.cache, fileName);
+      src.write(await response.bytes());
+      await saveFile(src.uri);
+    } catch (e: any) {
+      Alert.alert("Erro ao baixar", e.message);
+    }
+  }
+
+  async function saveFile(uri: string) {
+    await shareAsync(uri);
+  }
+
   async function handleDownload() {
     try {
       const response = await fetch(
-        "https://af61c7cc9e25.ngrok-free.app/baixar",
+        "https://f66f3275c28d.ngrok-free.app/baixar",
         {
           method: "POST",
           headers: {
@@ -94,7 +101,10 @@ export default function MusicDetailScreen() {
       const data = await response.json();
       const downloadUrl = data.download_url;
       console.log("/baixar preview:", downloadUrl);
+
       if (response.ok && downloadUrl) {
+        getYouTubeInfo(link);
+        getYouTubeId(link);
         baixarArquivo(downloadUrl);
       } else {
         Alert.alert("Erro", "Não foi possível iniciar o download.");
@@ -143,9 +153,9 @@ export default function MusicDetailScreen() {
       )}
       <View style={styles.detailsContainer}>
         <Text style={styles.label}>Título:</Text>
-        <Text style={styles.value}>{title}</Text>
+        <Text style={styles.value}>{youtubeInfo?.title}</Text>
         <Text style={styles.label}>Autor:</Text>
-        <Text style={styles.value}>{author || "Desconhecido"}</Text>
+        <Text style={styles.value}>{youtubeInfo?.author}</Text>
         <Text style={styles.label}>Link do vídeo:</Text>
         <Text
           style={[
@@ -157,7 +167,6 @@ export default function MusicDetailScreen() {
           {link}
         </Text>
 
-        {/* Botão para baixar a música */}
         <TouchableOpacity
           style={styles.downloadButton}
           onPress={handleDownload}

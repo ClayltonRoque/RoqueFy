@@ -2,6 +2,7 @@ import Feather from "@expo/vector-icons/Feather";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useNavigation } from "@react-navigation/native";
 import Constants from "expo-constants";
+import { parseHTML } from "linkedom";
 import React, { useState } from "react";
 import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import FormModal from "../components/FormModal";
@@ -27,6 +28,29 @@ export default function HomeScreen() {
     });
   }, []);
 
+  async function getLyricsFromGenius(url: string) {
+    const res = await fetch(url);
+    const html = await res.text();
+
+    let lyrics = "";
+
+    const { document } = parseHTML(html);
+    document
+      .querySelectorAll('[data-lyrics-container="true"]')
+      .forEach((element) => {
+        element.childNodes.forEach((node) => {
+          if (node.nodeName === "BR") {
+            lyrics += "\n";
+          } else {
+            lyrics += node.textContent;
+          }
+        });
+        lyrics += "\n";
+      });
+
+    return lyrics.trim();
+  }
+
   async function searchGenius(query: string) {
     console.log("Searching Genius for:", query);
 
@@ -43,7 +67,11 @@ export default function HomeScreen() {
 
     const data = await res.json();
 
-    return data.response;
+    const lyrics = await getLyricsFromGenius(data.response.hits[1].result.url);
+
+    console.log("Lyrics found:", lyrics);
+
+    return data.response.hits[1].result;
   }
 
   function getYouTubeId(url: string): string | null {
@@ -73,13 +101,8 @@ export default function HomeScreen() {
 
     // console.log(geniusResults);
 
-    const geniusResults = await searchGenius(json.items[0].snippet.title);
-    geniusResults.forEach((hit) => {
-      const song = hit.result;
-      console.log(song.title); // título da música
-      console.log(song.primary_artist.name); // nome do artista
-      console.log(song.url); // link para a página da música no Genius
-    });
+    await searchGenius(json.items[0].snippet.title);
+    // console.log(geniusResults);
 
     // console.log(json.items[0]);
 
