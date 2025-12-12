@@ -51,19 +51,18 @@ export default function HomeScreen() {
     return lyrics.trim();
   }
 
-  async function searchGenius(query: string) {
-    console.log("Searching Genius for:", query);
+  async function searchGenius(title: string, author: string) {
+    console.log("Searching Genius for:", author, "-", title);
 
     const token = Constants.expoConfig?.extra?.GENIUS_API_KEY;
 
-    const res = await fetch(
-      `https://api.genius.com/search?q=${encodeURIComponent(query)}`,
-      {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      }
-    );
+    const query = encodeURIComponent(`${author} ${title}`);
+
+    const res = await fetch(`https://api.genius.com/search?q=${query}`, {
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    });
 
     const data = await res.json();
 
@@ -97,14 +96,13 @@ export default function HomeScreen() {
       throw new Error("Vídeo não encontrado ou API sem permissão");
     }
 
-    // const geniusResults = await searchGenius(json.items[0].snippet.title);
+    // Remove ' - Topic' do nome do canal, se existir
+    let author = json.items[0].snippet.channelTitle;
+    if (author.endsWith(" - Topic")) {
+      author = author.replace(/ - Topic$/, "");
+    }
 
-    // console.log(geniusResults);
-
-    await searchGenius(json.items[0].snippet.title);
-    // console.log(geniusResults);
-
-    // console.log(json.items[0]);
+    await searchGenius(json.items[0].snippet.title, author);
 
     const newMusics = [
       ...musics,
