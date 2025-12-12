@@ -66,11 +66,27 @@ export default function HomeScreen() {
 
     const data = await res.json();
 
-    const lyrics = await getLyricsFromGenius(data.response.hits[1].result.url);
+    const normalize = (str: string) => str.toLowerCase().replace(/\s+/g, "");
 
-    console.log("Lyrics found:", lyrics);
+    const normTitle = normalize(title);
 
-    return data.response.hits[1].result;
+    const hit = data.response.hits.filter((h: any) => {
+      const normResultTitle = normalize(h.result.title);
+      if (h.result.lyrics_state !== "complete") return false;
+      return (
+        normResultTitle.includes(normTitle) ||
+        normTitle.includes(normResultTitle)
+      );
+    });
+
+    const romanizedHits = hit.filter((h: any) =>
+      h.result.title.includes("Romanized")
+    );
+    if (romanizedHits.length > 0) {
+      return await getLyricsFromGenius(romanizedHits[0].result.url);
+    } else {
+      return await getLyricsFromGenius(hit[0].result.url);
+    }
   }
 
   function getYouTubeId(url: string): string | null {
@@ -102,7 +118,7 @@ export default function HomeScreen() {
       author = author.replace(/ - Topic$/, "");
     }
 
-    await searchGenius(json.items[0].snippet.title, author);
+    const lyrics = await searchGenius(json.items[0].snippet.title, author);
 
     const newMusics = [
       ...musics,
@@ -148,7 +164,7 @@ export default function HomeScreen() {
             </Text>
           </TouchableOpacity>
         ) : (
-          <MusicList musics={musics} navigation={navigation} />
+          <MusicList musics={musics} lyrics={lyrics} navigation={navigation} />
         )}
         <TouchableOpacity
           style={styles.fab}

@@ -19,6 +19,7 @@ export type MusicDetailParams = {
   link: string;
   thumbnail?: string;
   author?: string;
+  lyrics: string;
 };
 
 type MusicDetailRouteProp = RouteProp<{ params: MusicDetailParams }, "params">;
@@ -26,7 +27,7 @@ type MusicDetailRouteProp = RouteProp<{ params: MusicDetailParams }, "params">;
 export default function MusicDetailScreen() {
   const route = useRoute<MusicDetailRouteProp>();
   const navigation = useNavigation();
-  const { link } = route.params;
+  const { link, lyrics } = route.params;
   const [playerError, setPlayerError] = useState(false);
   const [videoId, setVideoId] = useState<string | null>(null);
   const [youtubeInfo, setYouTubeInfo] = useState<{
@@ -152,7 +153,7 @@ export default function MusicDetailScreen() {
         </View>
       )}
       <View style={styles.detailsContainer}>
-        <Text style={styles.label}>Título:</Text>
+        {/* <Text style={styles.label}>Título:</Text>
         <Text style={styles.value}>{youtubeInfo?.title}</Text>
         <Text style={styles.label}>Autor:</Text>
         <Text style={styles.value}>{youtubeInfo?.author}</Text>
@@ -165,8 +166,9 @@ export default function MusicDetailScreen() {
           onPress={() => Linking.openURL(link)}
         >
           {link}
-        </Text>
+        </Text> */}
 
+        <Text style={styles.value}>{lyrics}</Text>
         <TouchableOpacity
           style={styles.downloadButton}
           onPress={handleDownload}
