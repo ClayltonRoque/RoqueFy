@@ -7,6 +7,7 @@ import React, { useState } from "react";
 import {
   Alert,
   Linking,
+  ScrollView,
   StyleSheet,
   Text,
   TouchableOpacity,
@@ -35,29 +36,6 @@ export default function MusicDetailScreen() {
     author: string;
     thumbnail: string;
   } | null>(null);
-
-  async function getYouTubeInfo(url: string) {
-    try {
-      const response = await fetch(
-        `https://www.youtube.com/oembed?url=${encodeURIComponent(
-          url
-        )}&format=json`
-      );
-
-      if (!response.ok) throw new Error("Vídeo não encontrado");
-
-      const data = await response.json();
-
-      setYouTubeInfo({
-        title: data.title,
-        author: data.author_name,
-        thumbnail: data.thumbnail_url,
-      });
-    } catch (error) {
-      console.log("Erro:", error);
-      return null;
-    }
-  }
 
   function getYouTubeId(url: string) {
     const regExp =
@@ -104,7 +82,6 @@ export default function MusicDetailScreen() {
       console.log("/baixar preview:", downloadUrl);
 
       if (response.ok && downloadUrl) {
-        getYouTubeInfo(link);
         getYouTubeId(link);
         baixarArquivo(downloadUrl);
       } else {
@@ -116,7 +93,7 @@ export default function MusicDetailScreen() {
   }
 
   return (
-    <View style={{ flex: 1, backgroundColor: "#22223b" }}>
+    <View style={{ height: "100%", backgroundColor: "#22223b" }}>
       <View style={styles.header}>
         <TouchableOpacity
           onPress={() => navigation.goBack()}
@@ -153,6 +130,20 @@ export default function MusicDetailScreen() {
         </View>
       )}
       <View style={styles.detailsContainer}>
+        <TouchableOpacity
+          style={styles.downloadButton}
+          onPress={handleDownload}
+        >
+          <Feather
+            name="download"
+            size={20}
+            color="#fff"
+            style={{ marginRight: 8 }}
+          />
+          <Text style={{ color: "#fff", fontWeight: "bold" }}>
+            Baixar Música
+          </Text>
+        </TouchableOpacity>
         {/* <Text style={styles.label}>Título:</Text>
         <Text style={styles.value}>{youtubeInfo?.title}</Text>
         <Text style={styles.label}>Autor:</Text>
@@ -168,21 +159,11 @@ export default function MusicDetailScreen() {
           {link}
         </Text> */}
 
-        <Text style={styles.value}>{lyrics}</Text>
-        <TouchableOpacity
-          style={styles.downloadButton}
-          onPress={handleDownload}
-        >
-          <Feather
-            name="download"
-            size={20}
-            color="#fff"
-            style={{ marginRight: 8 }}
-          />
-          <Text style={{ color: "#fff", fontWeight: "bold" }}>
-            Baixar Música
-          </Text>
-        </TouchableOpacity>
+        <ScrollView style={{ width: "100%" }}>
+          <Text style={styles.contentLyrics}>{lyrics}</Text>
+        </ScrollView>
+        {/* Garante que o videoId seja extraído ao montar o componente */}
+        {videoId === null && getYouTubeId(link)}
       </View>
     </View>
   );
@@ -199,6 +180,13 @@ const styles = StyleSheet.create({
   },
   backButton: {
     marginRight: 16,
+  },
+  contentLyrics: {
+    fontSize: 16,
+    textAlign: "center",
+    color: "#ccc",
+    backgroundColor: "#2d2d44",
+    marginBottom: 8,
   },
   headerTitle: {
     fontSize: 18,

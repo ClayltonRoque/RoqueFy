@@ -124,6 +124,9 @@ export default function HomeScreen() {
       ...musics,
       {
         link: musicLink,
+        author: author,
+        title: json.items[0].snippet.title,
+        thumbnail: json.items[0].snippet.thumbnails.default.url,
         lyrics,
       },
     ];

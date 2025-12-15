@@ -17,6 +17,7 @@ export default function MusicList({
         <MusicCard
           key={idx}
           link={music.link}
+          author={music.author}
           onPress={() =>
             navigation.navigate("MusicDetail", {
               title: music.title || "Música",

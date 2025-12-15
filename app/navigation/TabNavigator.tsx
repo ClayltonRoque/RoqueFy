@@ -3,6 +3,7 @@ import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 import React from "react";
 import HomeStack from "./HomeStack";
+
 import PlaylistStack from "./PlaylistStack";
 
 const Tab = createBottomTabNavigator();
@@ -26,6 +27,7 @@ export default function TabNavigator() {
         }}
         component={HomeStack}
       />
+
       <Tab.Screen
         name="Playlists"
         options={{

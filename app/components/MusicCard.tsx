@@ -11,6 +11,7 @@ import {
 interface MusicCardProps {
   title?: string;
   link?: string;
+  author?: string;
   thumbnail?: string;
   onPress?: () => void;
   containerStyle?: ViewStyle;
@@ -20,6 +21,7 @@ export default function MusicCard({
   title: propTitle,
   link,
   thumbnail: propThumbnail,
+  author: propAuthor,
   onPress,
   containerStyle,
 }: MusicCardProps) {
@@ -76,7 +78,7 @@ export default function MusicCard({
         <Text style={styles.title}>{title}</Text>
         {link && (
           <Text style={styles.link} numberOfLines={1} ellipsizeMode="tail">
-            {link}
+            {propAuthor}
           </Text>
         )}
       </View>
