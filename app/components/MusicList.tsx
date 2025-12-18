@@ -24,6 +24,10 @@ export default function MusicList({
               link: music.link,
               author: music.author || "Desconhecido",
               lyrics: music.lyrics || "",
+              thumbnail: music.thumbnail,
+              likeCount: music.likeCount,
+              viewCount: music.viewCount,
+              commentCount: music.commentCount,
             })
           }
         />

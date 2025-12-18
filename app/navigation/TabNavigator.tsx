@@ -1,12 +1,21 @@
 import AntDesign from "@expo/vector-icons/AntDesign";
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
-import React from "react";
+import { getFocusedRouteNameFromRoute } from "@react-navigation/native";
 import HomeStack from "./HomeStack";
-
 import PlaylistStack from "./PlaylistStack";
 
 const Tab = createBottomTabNavigator();
+
+function getTabBarStyle(route: any) {
+  const routeName = getFocusedRouteNameFromRoute(route) ?? "HomeScreen";
+
+  if (routeName === "MusicDetail") {
+    return { display: "none" };
+  }
+
+  return { backgroundColor: "#1c1c1eff" };
+}
 
 export default function TabNavigator() {
   return (
@@ -14,23 +23,25 @@ export default function TabNavigator() {
       screenOptions={{
         tabBarActiveTintColor: "#9969dbff",
         tabBarInactiveTintColor: "#8E8E93",
-        tabBarStyle: { backgroundColor: "#1c1c1eff" },
         headerShown: false,
       }}
     >
       <Tab.Screen
         name="Home"
-        options={{
+        component={HomeStack}
+        options={({ route }) => ({
+          tabBarStyle: getTabBarStyle(route),
           tabBarIcon: ({ color, size }) => (
             <AntDesign name="home" size={size} color={color} />
           ),
-        }}
-        component={HomeStack}
+        })}
       />
 
       <Tab.Screen
         name="Playlists"
-        options={{
+        component={PlaylistStack}
+        options={({ route }) => ({
+          tabBarStyle: getTabBarStyle(route),
           tabBarIcon: ({ color, size }) => (
             <MaterialCommunityIcons
               name="playlist-music"
@@ -38,8 +49,7 @@ export default function TabNavigator() {
               color={color}
             />
           ),
-        }}
-        component={PlaylistStack}
+        })}
       />
     </Tab.Navigator>
   );

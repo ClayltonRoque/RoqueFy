@@ -2,8 +2,10 @@ import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
+import Constants from "expo-constants";
 import React, { useState } from "react";
 import {
+  Image,
   Modal,
   Pressable,
   ScrollView,
@@ -37,16 +39,49 @@ type Playlist = {
 export default function MusicsScreen() {
   const [modalVisible, setModalVisible] = useState(false);
   const [playlistTitle, setPlaylistTitle] = useState("");
+  const [playlistLink, setPlaylistLink] = useState("");
   const [playlists, setPlaylists] = useState<Playlist[]>([]);
+  const [thumbnailsMap, setThumbnailsMap] = useState<{
+    [playlistId: string]: string[];
+  }>({});
   const navigation =
     useNavigation<NativeStackNavigationProp<PlaylistStackParamList>>();
+
+  const apiKey = Constants.expoConfig?.extra?.YOUTUBE_API_KEY;
 
   React.useEffect(() => {
     // Carregar playlists salvas ao iniciar
     AsyncStorage.getItem("playlists").then((saved) => {
       if (saved) setPlaylists(JSON.parse(saved));
     });
-  }, []);
+    // Buscar thumbnails para todas as playlists
+    async function fetchAllThumbnails() {
+      const thumbsMap: { [playlistId: string]: string[] } = {};
+      for (const playlist of playlists) {
+        const firstFourItems = playlist.items.slice(0, 4);
+        const thumbs: string[] = [];
+        for (const item of firstFourItems) {
+          const videoId = item.id;
+          try {
+            const url = `https://www.googleapis.com/youtube/v3/videos?part=snippet&id=${videoId}&key=${apiKey}`;
+            const res = await fetch(url);
+            const data = await res.json();
+            if (data.items && data.items.length > 0) {
+              thumbs.push(data.items[0].snippet.thumbnails.default.url);
+            }
+          } catch (e) {
+            // ignora erro
+          }
+        }
+        thumbsMap[playlist.id] = thumbs;
+      }
+      setThumbnailsMap(thumbsMap);
+    }
+    if (playlists.length > 0) {
+      fetchAllThumbnails();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [JSON.stringify(playlists)]);
 
   const openModal = () => setModalVisible(true);
   const closeModal = () => {
@@ -54,20 +89,60 @@ export default function MusicsScreen() {
     setPlaylistTitle("");
   };
   const handleSave = async () => {
-    if (!playlistTitle.trim()) return;
+    if (!playlistTitle.trim() && !playlistLink.trim()) return;
+    let title = playlistTitle;
+    let items: PlaylistItem[] = [];
+
+    if (playlistLink.trim()) {
+      const match = playlistLink.match(/[?&]list=([a-zA-Z0-9_-]+)/);
+      const playlistId = match ? match[1] : null;
+
+      if (playlistId) {
+        try {
+          const url = `https://www.googleapis.com/youtube/v3/playlists?part=snippet&id=${playlistId}&key=${apiKey}`;
+          const res = await fetch(url);
+          const data = await res.json();
+          if (data.items && data.items.length > 0) {
+            title = data.items[0].snippet.title;
+          }
+
+          const urlItems = `https://www.googleapis.com/youtube/v3/playlistItems?part=snippet&maxResults=50&playlistId=${playlistId}&key=${apiKey}`;
+          const resItems = await fetch(urlItems);
+          const dataItems = await resItems.json();
+
+          const videoId = dataItems.items[1].snippet.resourceId.videoId;
+
+          if (dataItems.items) {
+            items = dataItems.items.map((item: any) => ({
+              id: item.snippet.resourceId.videoId,
+              title: item.snippet.title,
+            }));
+          }
+        } catch (e) {
+          console.log("Erro ao buscar playlist do YouTube:", e);
+          return e;
+        }
+      }
+    }
+
     const newPlaylist = {
       id: Date.now().toString(),
-      title: playlistTitle,
-      items: [],
+      title,
+      items,
     };
     const newPlaylists = [...playlists, newPlaylist];
+
+    console.log("New Playlists:", newPlaylists[1].items);
+
     setPlaylists(newPlaylists);
     await AsyncStorage.setItem("playlists", JSON.stringify(newPlaylists));
     closeModal();
+    setPlaylistLink("");
   };
 
   const renderPlaylistCard = (playlist: Playlist) => {
-    const thumbnails = playlist.items.slice(0, 4);
+    const thumbs = thumbnailsMap[playlist.id] || [];
+
     return (
       <TouchableOpacity
         key={playlist.id}
@@ -76,24 +151,29 @@ export default function MusicsScreen() {
           navigation.navigate("PlaylistDetail", {
             playlistId: playlist.id,
             title: playlist.title,
-            items: [],
+            items: playlist.items,
           })
         }
         activeOpacity={0.8}
       >
         <View style={styles.thumbGridWrapperRow}>
-          {thumbnails.length > 0 ? (
+          {thumbs.length > 0 ? (
             <View style={styles.thumbGrid}>
               {[0, 1].map((row) => (
                 <View key={row} style={styles.thumbGridRow}>
                   {[0, 1].map((col) => {
                     const idx = row * 2 + col;
-                    const item = thumbnails[idx];
-                    if (!item)
+                    const thumb = thumbs[idx];
+                    if (!thumb)
                       return <View key={col} style={styles.thumbGridCell} />;
                     return (
-                      <View key={item.id} style={styles.thumbGridCell}>
-                        <View style={styles.thumbnailPlaceholder} />
+                      <View key={col} style={styles.thumbGridCell}>
+                        <View style={styles.thumbnailPlaceholder}>
+                          <Image
+                            source={{ uri: thumb }}
+                            style={{ width: 20, height: 20, borderRadius: 3 }}
+                          />
+                        </View>
                       </View>
                     );
                   })}
@@ -156,7 +236,6 @@ export default function MusicsScreen() {
             >
               {playlists.map(renderPlaylistCard)}
             </ScrollView>
-            {/* Floating Action Button - only if there are playlists */}
             {playlists.length > 0 && (
               <TouchableOpacity
                 style={styles.fab}
@@ -180,10 +259,17 @@ export default function MusicsScreen() {
             <Text style={styles.modalTitle}>Nova Playlist</Text>
             <TextInput
               style={styles.input}
-              placeholder="Título da playlist"
+              placeholder="Título da playlist ou link do YouTube"
               placeholderTextColor="#aaa"
               value={playlistTitle}
               onChangeText={setPlaylistTitle}
+            />
+            <TextInput
+              style={styles.input}
+              placeholder="Link da playlist do YouTube"
+              placeholderTextColor="#aaa"
+              value={playlistLink}
+              onChangeText={setPlaylistLink}
             />
             <View style={styles.modalActions}>
               <Pressable style={styles.cancelButton} onPress={closeModal}>
@@ -217,10 +303,11 @@ const styles = StyleSheet.create({
   },
   cardRow: {
     flexDirection: "row",
-    backgroundColor: "#fff",
+    backgroundColor: "#2d2d44",
     borderRadius: 9,
     padding: 9,
     marginBottom: 12,
+    justifyContent: "flex-start",
     alignItems: "center",
     width: "100%",
     shadowColor: "#000",
@@ -233,13 +320,13 @@ const styles = StyleSheet.create({
   cardInfoCol: {
     flex: 1,
     marginLeft: 9,
-    justifyContent: "center",
+    justifyContent: "flex-start",
   },
   thumbGridWrapperRow: {
-    width: 45,
-    height: 45,
-    borderRadius: 6,
-    padding: 3,
+    width: 60,
+    height: 60,
+    borderRadius: 4,
+    padding: 4,
     backgroundColor: "#22223b",
     justifyContent: "center",
     alignItems: "center",
@@ -263,7 +350,7 @@ const styles = StyleSheet.create({
     aspectRatio: 1,
     margin: 1,
     backgroundColor: "#444",
-    borderRadius: 3,
+    borderRadius: 4,
     justifyContent: "center",
     alignItems: "center",
     overflow: "hidden",
@@ -275,19 +362,18 @@ const styles = StyleSheet.create({
     backgroundColor: "#666",
   },
   cardTitle: {
-    color: "#22223b",
-    fontSize: 18,
+    color: "#fff",
+    fontSize: 16,
     fontWeight: "bold",
     marginBottom: 4,
     textAlign: "center",
   },
   cardSubtitle: {
-    color: "#888",
+    color: "#b3b3d1",
     fontSize: 14,
     textAlign: "center",
   },
   addPlaylistButton: {
-    // Deprecated: replaced by floating action button (fab)
     display: "none",
   },
   fab: {

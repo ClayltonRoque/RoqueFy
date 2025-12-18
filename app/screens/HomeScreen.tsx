@@ -22,7 +22,6 @@ export default function HomeScreen() {
     useNavigation<NativeStackNavigationProp<HomeStackParamList>>();
 
   React.useEffect(() => {
-    // Carregar músicas salvas ao iniciar
     AsyncStorage.getItem("musics").then((saved) => {
       if (saved) setMusics(JSON.parse(saved));
     });
@@ -47,6 +46,10 @@ export default function HomeScreen() {
         });
         lyrics += "\n";
       });
+
+    lyrics = lyrics.replace(/^.*?\n/, "");
+
+    console.log("Found lyrics:", lyrics);
 
     return lyrics.trim();
   }
@@ -108,11 +111,16 @@ export default function HomeScreen() {
 
     const json = await response.json();
 
+    console.log(
+      "YouTube API response:",
+      json.items[0].snippet,
+      json.items[0].statistics
+    );
+
     if (!json.items || json.items.length === 0) {
       throw new Error("Vídeo não encontrado ou API sem permissão");
     }
 
-    // Remove ' - Topic' do nome do canal, se existir
     let author = json.items[0].snippet.channelTitle;
     if (author.endsWith(" - Topic")) {
       author = author.replace(/ - Topic$/, "");
@@ -126,7 +134,10 @@ export default function HomeScreen() {
         link: musicLink,
         author: author,
         title: json.items[0].snippet.title,
-        thumbnail: json.items[0].snippet.thumbnails.default.url,
+        likeCount: json.items[0].statistics.likeCount,
+        viewCount: json.items[0].statistics.viewCount,
+        commentCount: json.items[0].statistics.commentCount,
+        thumbnail: json.items[0].snippet.thumbnails.maxres.url,
         lyrics,
       },
     ];

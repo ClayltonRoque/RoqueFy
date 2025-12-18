@@ -18,9 +18,12 @@ import YoutubePlayer from "react-native-youtube-iframe";
 export type MusicDetailParams = {
   title: string;
   link: string;
-  thumbnail?: string;
+  thumbnail: string;
   author?: string;
   lyrics: string;
+  likeCount?: string;
+  viewCount?: string;
+  commentCount?: string;
 };
 
 type MusicDetailRouteProp = RouteProp<{ params: MusicDetailParams }, "params">;
@@ -31,11 +34,7 @@ export default function MusicDetailScreen() {
   const { link, lyrics } = route.params;
   const [playerError, setPlayerError] = useState(false);
   const [videoId, setVideoId] = useState<string | null>(null);
-  const [youtubeInfo, setYouTubeInfo] = useState<{
-    title: string;
-    author: string;
-    thumbnail: string;
-  } | null>(null);
+  const [activeTab, setActiveTab] = useState<"lyrics" | "details">("lyrics");
 
   function getYouTubeId(url: string) {
     const regExp =
@@ -92,6 +91,11 @@ export default function MusicDetailScreen() {
     }
   }
 
+  function formatNumber(num?: string) {
+    if (!num) return "-";
+    return Number(num).toLocaleString("pt-BR");
+  }
+
   return (
     <View style={{ height: "100%", backgroundColor: "#22223b" }}>
       <View style={styles.header}>
@@ -130,40 +134,116 @@ export default function MusicDetailScreen() {
         </View>
       )}
       <View style={styles.detailsContainer}>
-        <TouchableOpacity
-          style={styles.downloadButton}
-          onPress={handleDownload}
-        >
-          <Feather
-            name="download"
-            size={20}
-            color="#fff"
-            style={{ marginRight: 8 }}
-          />
-          <Text style={{ color: "#fff", fontWeight: "bold" }}>
-            Baixar Música
-          </Text>
-        </TouchableOpacity>
-        {/* <Text style={styles.label}>Título:</Text>
-        <Text style={styles.value}>{youtubeInfo?.title}</Text>
-        <Text style={styles.label}>Autor:</Text>
-        <Text style={styles.value}>{youtubeInfo?.author}</Text>
-        <Text style={styles.label}>Link do vídeo:</Text>
-        <Text
-          style={[
-            styles.value,
-            { color: "#4f8cff", textDecorationLine: "underline" },
-          ]}
-          onPress={() => Linking.openURL(link)}
-        >
-          {link}
-        </Text> */}
+        {activeTab === "lyrics" ? (
+          <ScrollView style={{ flex: 1, width: "100%" }}>
+            <View style={styles.contentLyrics}>
+              <Text
+                style={{
+                  color: "#fff",
+                  fontSize: 22,
+                  fontWeight: "bold",
+                  marginVertical: 16,
+                  textAlign: "center",
+                }}
+              >
+                {route.params.title}
+              </Text>
+              <Text
+                style={{
+                  color: "#ccc",
+                  fontSize: 18,
+                  lineHeight: 24,
+                  padding: 8,
+                  textAlign: "center",
+                }}
+              >
+                {lyrics}
+              </Text>
+            </View>
+          </ScrollView>
+        ) : (
+          <View style={styles.contentLyrics}>
+            <ScrollView style={{ flex: 1, width: "100%", padding: 8 }}>
+              <Text style={styles.label}>Título: {route.params.title}</Text>
+              <Text style={styles.label}>Autor: {route.params.author}</Text>
+              <Text style={styles.label}>
+                Visualizações: {formatNumber(route.params.viewCount)}
+              </Text>
+              <Text style={styles.label}>
+                Curtidas: {formatNumber(route.params.likeCount)}
+              </Text>
+              <Text style={styles.label}>
+                Comentários: {formatNumber(route.params.commentCount)}
+              </Text>
 
-        <ScrollView style={{ width: "100%" }}>
-          <Text style={styles.contentLyrics}>{lyrics}</Text>
-        </ScrollView>
+              <Text style={styles.label}>Link do thumbnail:</Text>
+              <Text
+                style={[
+                  styles.value,
+                  { color: "#4f8cff", textDecorationLine: "underline" },
+                ]}
+                onPress={() => Linking.openURL(route.params.thumbnail)}
+              >
+                {route.params.thumbnail}
+              </Text>
+              <Text style={styles.label}>Link do vídeo:</Text>
+              <Text
+                style={[
+                  styles.value,
+                  { color: "#4f8cff", textDecorationLine: "underline" },
+                ]}
+                onPress={() => Linking.openURL(link)}
+              >
+                {link}
+              </Text>
+            </ScrollView>
+          </View>
+        )}
         {/* Garante que o videoId seja extraído ao montar o componente */}
         {videoId === null && getYouTubeId(link)}
+      </View>
+      {/* Footer Tabs */}
+      <View style={styles.footerTabs}>
+        <TouchableOpacity
+          style={styles.tabButton}
+          onPress={() => setActiveTab("lyrics")}
+        >
+          <Feather
+            name="music"
+            size={22}
+            color={activeTab === "lyrics" ? "#9969dbff" : "#fff"}
+          />
+          <Text
+            style={[
+              styles.tabLabel,
+              activeTab === "lyrics" && { color: "#9969dbff" },
+            ]}
+          >
+            Letra
+          </Text>
+        </TouchableOpacity>
+        <TouchableOpacity
+          style={styles.tabButton}
+          onPress={() => setActiveTab("details")}
+        >
+          <Feather
+            name="info"
+            size={22}
+            color={activeTab === "details" ? "#9969dbff" : "#fff"}
+          />
+          <Text
+            style={[
+              styles.tabLabel,
+              activeTab === "details" && { color: "#9969dbff" },
+            ]}
+          >
+            Detalhes
+          </Text>
+        </TouchableOpacity>
+        <TouchableOpacity style={styles.tabButton} onPress={handleDownload}>
+          <Feather name="download" size={22} color="#fff" />
+          <Text style={styles.tabLabel}>Baixar</Text>
+        </TouchableOpacity>
       </View>
     </View>
   );
@@ -182,11 +262,13 @@ const styles = StyleSheet.create({
     marginRight: 16,
   },
   contentLyrics: {
-    fontSize: 16,
+    flex: 1,
+    fontSize: 18,
     textAlign: "center",
     color: "#ccc",
     backgroundColor: "#2d2d44",
-    marginBottom: 8,
+    marginBottom: 32,
+    width: "100%",
   },
   headerTitle: {
     fontSize: 18,
@@ -194,10 +276,11 @@ const styles = StyleSheet.create({
     color: "#fff",
   },
   videoContainer: {
-    margin: 16,
+    margin: 8,
   },
   detailsContainer: {
-    padding: 16,
+    flex: 1,
+    marginBottom: 32,
   },
   label: {
     fontSize: 16,
@@ -219,5 +302,30 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     marginTop: 20,
     justifyContent: "center",
+  },
+  footerTabs: {
+    flexDirection: "row",
+    justifyContent: "space-around",
+    alignItems: "center",
+    backgroundColor: "#2d2d44",
+    paddingVertical: 10,
+    paddingHorizontal: 10,
+    borderTopWidth: 1,
+    borderTopColor: "#333",
+    position: "absolute",
+    left: 0,
+    right: 0,
+    bottom: 0,
+    zIndex: 10,
+  },
+  tabButton: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  tabLabel: {
+    color: "#fff",
+    fontSize: 12,
+    marginTop: 2,
   },
 });

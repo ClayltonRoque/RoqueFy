@@ -2,16 +2,28 @@ import Feather from "@expo/vector-icons/Feather";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { RouteProp, useNavigation, useRoute } from "@react-navigation/native";
+import Constants from "expo-constants";
 import React, { useState } from "react";
 import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import FormModal from "../components/FormModal";
-import MusicList from "../components/MusicList";
-import type { PlaylistStackParamList } from "../navigation/PlaylistStack";
 import { sharedStyles } from "../styles/shared";
+
+type PlaylistItem = {
+  id: string;
+  title: string;
+};
+
+type PlaylistStackParamList = {
+  params: {
+    id: string;
+    title: string;
+    items: PlaylistItem[];
+  };
+};
 
 export default function PlaylistDetailScreen() {
   const navigation = useNavigation();
-  const route = useRoute<RouteProp<PlaylistStackParamList, "PlaylistDetail">>();
+  const route = useRoute<RouteProp<PlaylistStackParamList, "params">>();
   const [modalVisible, setModalVisible] = useState(false);
   const [musicLink, setMusicLink] = useState("");
   const [lyrics, setLyrics] = useState("");
@@ -22,12 +34,45 @@ export default function PlaylistDetailScreen() {
 
   React.useEffect(() => {
     // Carregar músicas salvas ao iniciar
-    AsyncStorage.getItem("playlist_" + route.params.playlistId).then(
-      (saved) => {
-        if (saved) setMusics(JSON.parse(saved));
+    AsyncStorage.getItem("playlist_" + route.params.id).then(async (saved) => {
+      if (saved) {
+        setMusics(JSON.parse(saved));
+      } else if (route.params.items && route.params.items.length > 0) {
+        // Buscar dados de todos os vídeos da playlist e salvar
+        const apiKey = Constants.expoConfig?.extra?.YOUTUBE_API_KEY; // Troque para sua chave
+        const itemsWithData = [];
+        for (const item of route.params.items) {
+          try {
+            const url = `https://www.googleapis.com/youtube/v3/videos?part=snippet,statistics&id=${item.id}&key=${apiKey}`;
+            const res = await fetch(url);
+            const data = await res.json();
+
+            console.log("YouTube data for", item.id, data);
+            if (data.items && data.items.length > 0) {
+              const video = data.items[0];
+              itemsWithData.push({
+                id: item.id,
+                title: video.snippet.title,
+                author: video.snippet.channelTitle,
+                thumbnail: video.snippet.thumbnails.default.url,
+                viewCount: video.statistics?.viewCount,
+                likeCount: video.statistics?.likeCount,
+                commentCount: video.statistics?.commentCount,
+                link: `https://www.youtube.com/watch?v=${item.id}`,
+              });
+            }
+          } catch (error) {
+            // ignora erro individual
+          }
+        }
+        setMusics(itemsWithData);
+        await AsyncStorage.setItem(
+          "playlist_" + route.params.id,
+          JSON.stringify(itemsWithData)
+        );
       }
-    );
-  }, [route.params.playlistId]);
+    });
+  }, [route.params.id, JSON.stringify(route.params.items)]);
 
   async function handleSave() {
     setLoading(true);
@@ -40,13 +85,26 @@ export default function PlaylistDetailScreen() {
     ];
     setMusics(newMusics);
     await AsyncStorage.setItem(
-      "playlist_" + route.params.playlistId,
+      "playlist_" + route.params.id,
       JSON.stringify(newMusics)
     );
     setModalVisible(false);
     setMusicLink("");
     setLyrics("");
     setLoading(false);
+  }
+
+  async function handleMusicPress(music: any) {
+    navigation.navigate("MusicDetail", {
+      title: music.title,
+      link: music.link,
+      thumbnail: music.thumbnail,
+      author: music.author,
+      lyrics: music.lyrics || "",
+      likeCount: music.likeCount,
+      viewCount: music.viewCount,
+      commentCount: music.commentCount,
+    });
   }
 
   return (
@@ -76,7 +134,45 @@ export default function PlaylistDetailScreen() {
           </Text>
         </TouchableOpacity>
       ) : (
-        <MusicList musics={musics} navigation={navigation} />
+        <View style={{ flex: 1, width: "100%" }}>
+          {musics.map((music, idx) => (
+            <TouchableOpacity
+              key={music.id || idx}
+              onPress={() => handleMusicPress(music)}
+              style={{ marginBottom: 12 }}
+            >
+              <View style={{ flexDirection: "row", alignItems: "center" }}>
+                <View
+                  style={{
+                    width: 48,
+                    height: 48,
+                    borderRadius: 8,
+                    backgroundColor: "#444",
+                    marginRight: 12,
+                    overflow: "hidden",
+                    justifyContent: "center",
+                    alignItems: "center",
+                  }}
+                >
+                  {music.thumbnail && (
+                    <img
+                      src={music.thumbnail}
+                      style={{ width: 48, height: 48, borderRadius: 8 }}
+                    />
+                  )}
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={{ color: "#fff", fontWeight: "bold" }}>
+                    {music.title}
+                  </Text>
+                  <Text style={{ color: "#aaa", fontSize: 12 }}>
+                    {music.author}
+                  </Text>
+                </View>
+              </View>
+            </TouchableOpacity>
+          ))}
+        </View>
       )}
       <FormModal
         visible={modalVisible}
