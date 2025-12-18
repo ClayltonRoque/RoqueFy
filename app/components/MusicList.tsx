@@ -5,10 +5,8 @@ import MusicCard from "./MusicCard";
 export default function MusicList({
   musics,
   navigation,
-  lyrics,
 }: {
   musics: any[];
-  lyrics: string;
   navigation: any;
 }) {
   return (
@@ -23,7 +21,7 @@ export default function MusicList({
               title: music.title || "Música",
               link: music.link,
               author: music.author || "Desconhecido",
-              lyrics: music.lyrics || "",
+              lyrics: music.lyrics || "Nao encontrado lyrics",
               thumbnail: music.thumbnail,
               likeCount: music.likeCount,
               viewCount: music.viewCount,

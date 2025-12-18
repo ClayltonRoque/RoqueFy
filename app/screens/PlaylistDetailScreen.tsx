@@ -4,8 +4,15 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { RouteProp, useNavigation, useRoute } from "@react-navigation/native";
 import Constants from "expo-constants";
 import React, { useState } from "react";
-import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import {
+  ScrollView,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from "react-native";
 import FormModal from "../components/FormModal";
+import MusicList from "../components/MusicList";
 import { sharedStyles } from "../styles/shared";
 
 type PlaylistItem = {
@@ -109,95 +116,59 @@ export default function PlaylistDetailScreen() {
 
   return (
     <View style={styles.container}>
-      <TouchableOpacity
-        style={styles.backButton}
-        onPress={() => navigation.goBack()}
-      >
-        <MaterialIcons name="arrow-back" size={28} color="#fff" />
-      </TouchableOpacity>
-      <View style={styles.header}>
-        <Text style={sharedStyles.title}>{title}</Text>
-      </View>
-
-      {musics.length === 0 ? (
+      <ScrollView style={{ flex: 1, width: "100%" }}>
         <TouchableOpacity
-          style={{ flex: 1, justifyContent: "center", alignItems: "center" }}
-          onPress={() => setModalVisible(true)}
+          style={styles.backButton}
+          onPress={() => navigation.goBack()}
         >
-          <Feather name="music" size={56} color="white" />
-          <View style={{ marginTop: 24 }}></View>
-          <Text style={{ color: "#fff", fontSize: 20 }}>
-            Adicione sua primeira música
-          </Text>
-          <Text style={{ color: "#fff", opacity: 0.4 }}>
-            Clique aqui para começar
-          </Text>
+          <MaterialIcons name="arrow-back" size={28} color="#fff" />
         </TouchableOpacity>
-      ) : (
-        <View style={{ flex: 1, width: "100%" }}>
-          {musics.map((music, idx) => (
-            <TouchableOpacity
-              key={music.id || idx}
-              onPress={() => handleMusicPress(music)}
-              style={{ marginBottom: 12 }}
-            >
-              <View style={{ flexDirection: "row", alignItems: "center" }}>
-                <View
-                  style={{
-                    width: 48,
-                    height: 48,
-                    borderRadius: 8,
-                    backgroundColor: "#444",
-                    marginRight: 12,
-                    overflow: "hidden",
-                    justifyContent: "center",
-                    alignItems: "center",
-                  }}
-                >
-                  {music.thumbnail && (
-                    <img
-                      src={music.thumbnail}
-                      style={{ width: 48, height: 48, borderRadius: 8 }}
-                    />
-                  )}
-                </View>
-                <View style={{ flex: 1 }}>
-                  <Text style={{ color: "#fff", fontWeight: "bold" }}>
-                    {music.title}
-                  </Text>
-                  <Text style={{ color: "#aaa", fontSize: 12 }}>
-                    {music.author}
-                  </Text>
-                </View>
-              </View>
-            </TouchableOpacity>
-          ))}
+        <View style={styles.header}>
+          <Text style={sharedStyles.title}>{title}</Text>
         </View>
-      )}
-      <FormModal
-        visible={modalVisible}
-        onClose={() => setModalVisible(false)}
-        title="Adicionar Música"
-        inputProps={{
-          placeholder: "Link da música",
-          placeholderTextColor: "#888",
-          value: musicLink,
-          onChangeText: setMusicLink,
-          autoCapitalize: "none",
-          autoCorrect: false,
-        }}
-        onSave={handleSave}
-        loading={loading}
-        disableSave={!musicLink}
-      ></FormModal>
 
-      <TouchableOpacity
-        style={styles.fab}
-        onPress={() => setModalVisible(true)}
-        activeOpacity={0.85}
-      >
-        <MaterialIcons name="add" size={28} color="#fff" />
-      </TouchableOpacity>
+        {musics.length === 0 ? (
+          <TouchableOpacity
+            style={{ flex: 1, justifyContent: "center", alignItems: "center" }}
+            onPress={() => setModalVisible(true)}
+          >
+            <Feather name="music" size={56} color="white" />
+            <View style={{ marginTop: 24 }}></View>
+            <Text style={{ color: "#fff", fontSize: 20 }}>
+              Adicione sua primeira música
+            </Text>
+            <Text style={{ color: "#fff", opacity: 0.4 }}>
+              Clique aqui para começar
+            </Text>
+          </TouchableOpacity>
+        ) : (
+          <MusicList musics={musics} lyrics={lyrics} navigation={navigation} />
+        )}
+        <FormModal
+          visible={modalVisible}
+          onClose={() => setModalVisible(false)}
+          title="Adicionar Música"
+          inputProps={{
+            placeholder: "Link da música",
+            placeholderTextColor: "#888",
+            value: musicLink,
+            onChangeText: setMusicLink,
+            autoCapitalize: "none",
+            autoCorrect: false,
+          }}
+          onSave={handleSave}
+          loading={loading}
+          disableSave={!musicLink}
+        ></FormModal>
+
+        <TouchableOpacity
+          style={styles.fab}
+          onPress={() => setModalVisible(true)}
+          activeOpacity={0.85}
+        >
+          <MaterialIcons name="add" size={28} color="#fff" />
+        </TouchableOpacity>
+      </ScrollView>
     </View>
   );
 }

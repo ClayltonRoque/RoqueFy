@@ -1,9 +1,6 @@
 import { Feather } from "@expo/vector-icons";
 import { RouteProp, useNavigation, useRoute } from "@react-navigation/native";
-import { File, Paths } from "expo-file-system";
-import { shareAsync } from "expo-sharing";
-import { fetch } from "expo/fetch";
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   Alert,
   Linking,
@@ -14,19 +11,11 @@ import {
   View,
 } from "react-native";
 import YoutubePlayer from "react-native-youtube-iframe";
+import { getYouTubeId } from "../services/youtubeApi";
+import { baixarArquivo, fetchDownloadUrl } from "../services/ytdlpApi";
+import type { Music } from "../types/music";
 
-export type MusicDetailParams = {
-  title: string;
-  link: string;
-  thumbnail: string;
-  author?: string;
-  lyrics: string;
-  likeCount?: string;
-  viewCount?: string;
-  commentCount?: string;
-};
-
-type MusicDetailRouteProp = RouteProp<{ params: MusicDetailParams }, "params">;
+type MusicDetailRouteProp = RouteProp<{ params: Music }, "params">;
 
 export default function MusicDetailScreen() {
   const route = useRoute<MusicDetailRouteProp>();
@@ -36,62 +25,23 @@ export default function MusicDetailScreen() {
   const [videoId, setVideoId] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<"lyrics" | "details">("lyrics");
 
-  function getYouTubeId(url: string) {
-    const regExp =
-      /(?:youtube[.]com\/(?:[^\/\n\s]+\/\S+\/|(?:v|e(?:mbed)?|shorts)\/|.*[?&]v=)|youtu[.]be\/)([\w-]{11})/;
-    const match = url.match(regExp);
-
-    if (match) {
-      setVideoId(match[1]);
-    } else {
-      setVideoId(null);
-    }
-  }
-
-  async function baixarArquivo(downloadUrl: string) {
-    const fileName = downloadUrl.split("/").pop() || "musica.mp3";
-    try {
-      const response = await fetch(downloadUrl);
-      const src = new File(Paths.cache, fileName);
-      src.write(await response.bytes());
-      await saveFile(src.uri);
-    } catch (e: any) {
-      Alert.alert("Erro ao baixar", e.message);
-    }
-  }
-
-  async function saveFile(uri: string) {
-    await shareAsync(uri);
-  }
+  useEffect(() => {
+    setVideoId(getYouTubeId(link));
+  }, [link]);
 
   async function handleDownload() {
     try {
-      const response = await fetch(
-        "https://f66f3275c28d.ngrok-free.app/baixar",
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({ url: link }),
-        }
-      );
-      const data = await response.json();
-      const downloadUrl = data.download_url;
-      console.log("/baixar preview:", downloadUrl);
+      const downloadUrl = await fetchDownloadUrl(link);
 
-      if (response.ok && downloadUrl) {
-        getYouTubeId(link);
-        baixarArquivo(downloadUrl);
-      } else {
-        Alert.alert("Erro", "Não foi possível iniciar o download.");
-      }
-    } catch (error) {
-      Alert.alert("Erro", "Falha ao conectar ao servidor.");
+      setVideoId(getYouTubeId(link));
+
+      await baixarArquivo(downloadUrl);
+    } catch (error: any) {
+      Alert.alert("Erro", error.message || "Falha ao conectar ao servidor.");
     }
   }
 
-  function formatNumber(num?: string) {
+  function formatNumber(num?: string | number) {
     if (!num) return "-";
     return Number(num).toLocaleString("pt-BR");
   }
@@ -199,10 +149,7 @@ export default function MusicDetailScreen() {
             </ScrollView>
           </View>
         )}
-        {/* Garante que o videoId seja extraído ao montar o componente */}
-        {videoId === null && getYouTubeId(link)}
       </View>
-      {/* Footer Tabs */}
       <View style={styles.footerTabs}>
         <TouchableOpacity
           style={styles.tabButton}
