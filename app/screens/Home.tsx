@@ -121,10 +121,7 @@ export default function HomeScreen() {
                 </Text>
               </TouchableOpacity>
             ) : (
-              <MusicList
-                musics={musics}
-                navigation={navigation}
-              />
+              <MusicList musics={musics} navigation={navigation} />
             )}
             <TouchableOpacity
               style={styles.fab}

@@ -8,3 +8,14 @@ export type Music = {
   thumbnail: string;
   lyrics: string;
 };
+
+export type PlaylistItem = {
+  id: string;
+  title: string;
+};
+
+export type Playlist = {
+  id: string;
+  title: string;
+  items: PlaylistItem[];
+};

@@ -1,7 +1,7 @@
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import React from "react";
-import HomeScreen from "../screens/HomeScreen";
-import MusicDetailScreen from "../screens/MusicDetailScreen";
+import HomeScreen from "../screens/Home";
+import MusicDetailScreen from "../screens/MusicDetail";
 
 export type HomeStackParamList = {
   HomeScreen: undefined;

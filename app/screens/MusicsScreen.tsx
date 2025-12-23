@@ -2,10 +2,9 @@ import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
-import Constants from "expo-constants";
 import React, { useState } from "react";
 import {
-  Image,
+  Alert,
   Modal,
   Pressable,
   ScrollView,
@@ -15,8 +14,13 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import PlaylistCard from "../components/PlaylistCard";
+import {
+  fetchThumbnailsPlaylist,
+  fetchYouTubePlaylistData,
+} from "../services/youtubeApi";
+import { Playlist, PlaylistItem } from "../types/music";
 
-// TODO: Replace with your actual stack param list
 type PlaylistStackParamList = {
   PlaylistDetail: {
     playlistId: string;
@@ -25,72 +29,52 @@ type PlaylistStackParamList = {
   };
 };
 
-type PlaylistItem = {
-  id: string;
-  title: string;
-};
-
-type Playlist = {
-  id: string;
-  title: string;
-  items: PlaylistItem[];
-};
-
 export default function MusicsScreen() {
   const [modalVisible, setModalVisible] = useState(false);
   const [playlistTitle, setPlaylistTitle] = useState("");
   const [playlistLink, setPlaylistLink] = useState("");
   const [playlists, setPlaylists] = useState<Playlist[]>([]);
-  const [thumbnailsMap, setThumbnailsMap] = useState<{
-    [playlistId: string]: string[];
-  }>({});
+  const [thumbnails, setThumbnails] = useState<string[][]>([]);
+
   const navigation =
     useNavigation<NativeStackNavigationProp<PlaylistStackParamList>>();
 
-  const apiKey = Constants.expoConfig?.extra?.YOUTUBE_API_KEY;
+  // Função para atualizar thumbnails
+  async function setPlaylistThumbnails(playlistsArr: Playlist[]) {
+    const thumbsArr: string[][] = [];
+    for (const playlist of playlistsArr) {
+      if (playlist.items.length) {
+        const data = await fetchThumbnailsPlaylist(playlist.items);
+        thumbsArr.push(data);
+      } else {
+        thumbsArr.push([]);
+      }
+    }
+    setThumbnails(thumbsArr);
+  }
 
   React.useEffect(() => {
-    // Carregar playlists salvas ao iniciar
     AsyncStorage.getItem("playlists").then((saved) => {
-      if (saved) setPlaylists(JSON.parse(saved));
-    });
-    // Buscar thumbnails para todas as playlists
-    async function fetchAllThumbnails() {
-      const thumbsMap: { [playlistId: string]: string[] } = {};
-      for (const playlist of playlists) {
-        const firstFourItems = playlist.items.slice(0, 4);
-        const thumbs: string[] = [];
-        for (const item of firstFourItems) {
-          const videoId = item.id;
-          try {
-            const url = `https://www.googleapis.com/youtube/v3/videos?part=snippet&id=${videoId}&key=${apiKey}`;
-            const res = await fetch(url);
-            const data = await res.json();
-            if (data.items && data.items.length > 0) {
-              thumbs.push(data.items[0].snippet.thumbnails.default.url);
-            }
-          } catch (e) {
-            // ignora erro
-          }
-        }
-        thumbsMap[playlist.id] = thumbs;
+      if (saved) {
+        const loaded = JSON.parse(saved);
+        setPlaylists(loaded);
+        setPlaylistThumbnails(loaded);
       }
-      setThumbnailsMap(thumbsMap);
-    }
-    if (playlists.length > 0) {
-      fetchAllThumbnails();
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [JSON.stringify(playlists)]);
+    });
+  }, []);
+
+  React.useEffect(() => {
+    setPlaylistThumbnails(playlists);
+  }, [playlists]);
 
   const openModal = () => setModalVisible(true);
+
   const closeModal = () => {
     setModalVisible(false);
     setPlaylistTitle("");
   };
-  const handleSave = async () => {
-    if (!playlistTitle.trim() && !playlistLink.trim()) return;
-    let title = playlistTitle;
+
+  async function handleSave() {
     let items: PlaylistItem[] = [];
 
     if (playlistLink.trim()) {
@@ -99,107 +83,44 @@ export default function MusicsScreen() {
 
       if (playlistId) {
         try {
-          const url = `https://www.googleapis.com/youtube/v3/playlists?part=snippet&id=${playlistId}&key=${apiKey}`;
-          const res = await fetch(url);
-          const data = await res.json();
-          if (data.items && data.items.length > 0) {
-            title = data.items[0].snippet.title;
-          }
+          console.log("Buscando playlistId:", playlistId);
+          const playlistData = await fetchYouTubePlaylistData(playlistId);
 
-          const urlItems = `https://www.googleapis.com/youtube/v3/playlistItems?part=snippet&maxResults=50&playlistId=${playlistId}&key=${apiKey}`;
-          const resItems = await fetch(urlItems);
-          const dataItems = await resItems.json();
-
-          const videoId = dataItems.items[1].snippet.resourceId.videoId;
-
-          if (dataItems.items) {
-            items = dataItems.items.map((item: any) => ({
-              id: item.snippet.resourceId.videoId,
-              title: item.snippet.title,
-            }));
-          }
+          setPlaylistTitle(playlistData.title);
+          items = playlistData.items;
         } catch (e) {
           console.log("Erro ao buscar playlist do YouTube:", e);
+          Alert.alert(
+            "Erro ao buscar playlist",
+            `Não foi possível buscar a playlist do YouTube.\nID: ${playlistId}\nErro: ${
+              e?.message || e
+            }`
+          );
           return e;
         }
+      } else {
+        Alert.alert(
+          "Link inválido",
+          "Não foi possível extrair o ID da playlist do link informado."
+        );
+        return;
       }
+
+      const newPlaylist = {
+        id: Date.now().toString(),
+        title: playlistTitle,
+        items,
+      };
+
+      const newPlaylists = [...playlists, newPlaylist];
+
+      setPlaylists(newPlaylists);
+
+      closeModal();
+
+      setPlaylistLink("");
     }
-
-    const newPlaylist = {
-      id: Date.now().toString(),
-      title,
-      items,
-    };
-    const newPlaylists = [...playlists, newPlaylist];
-
-    console.log("New Playlists:", newPlaylists[1].items);
-
-    setPlaylists(newPlaylists);
-    await AsyncStorage.setItem("playlists", JSON.stringify(newPlaylists));
-    closeModal();
-    setPlaylistLink("");
-  };
-
-  const renderPlaylistCard = (playlist: Playlist) => {
-    const thumbs = thumbnailsMap[playlist.id] || [];
-
-    return (
-      <TouchableOpacity
-        key={playlist.id}
-        style={styles.cardRow}
-        onPress={() =>
-          navigation.navigate("PlaylistDetail", {
-            playlistId: playlist.id,
-            title: playlist.title,
-            items: playlist.items,
-          })
-        }
-        activeOpacity={0.8}
-      >
-        <View style={styles.thumbGridWrapperRow}>
-          {thumbs.length > 0 ? (
-            <View style={styles.thumbGrid}>
-              {[0, 1].map((row) => (
-                <View key={row} style={styles.thumbGridRow}>
-                  {[0, 1].map((col) => {
-                    const idx = row * 2 + col;
-                    const thumb = thumbs[idx];
-                    if (!thumb)
-                      return <View key={col} style={styles.thumbGridCell} />;
-                    return (
-                      <View key={col} style={styles.thumbGridCell}>
-                        <View style={styles.thumbnailPlaceholder}>
-                          <Image
-                            source={{ uri: thumb }}
-                            style={{ width: 20, height: 20, borderRadius: 3 }}
-                          />
-                        </View>
-                      </View>
-                    );
-                  })}
-                </View>
-              ))}
-            </View>
-          ) : (
-            <View style={styles.thumbGrid}>
-              <View style={styles.thumbGridCell} />
-            </View>
-          )}
-        </View>
-        <View style={styles.cardInfoCol}>
-          <Text style={styles.cardTitle}>{playlist.title}</Text>
-          <Text style={styles.cardSubtitle}>
-            {playlist.items.length === 0
-              ? "nenhum item encontrado"
-              : `${playlist.items.length} item${
-                  playlist.items.length > 1 ? "s" : ""
-                }`}
-          </Text>
-        </View>
-      </TouchableOpacity>
-    );
-  };
-
+  }
   return (
     <View style={{ flex: 1 }}>
       <View
@@ -216,7 +137,11 @@ export default function MusicsScreen() {
       <View style={styles.container}>
         {playlists.length === 0 ? (
           <TouchableOpacity
-            style={{ flex: 1, justifyContent: "center", alignItems: "center" }}
+            style={{
+              flex: 1,
+              justifyContent: "center",
+              alignItems: "center",
+            }}
             onPress={openModal}
           >
             <MaterialIcons name="playlist-add" size={56} color="white" />
@@ -234,7 +159,20 @@ export default function MusicsScreen() {
               style={{ width: "100%" }}
               contentContainerStyle={{ paddingBottom: 32 }}
             >
-              {playlists.map(renderPlaylistCard)}
+              {playlists.map((playlist, idx) => (
+                <PlaylistCard
+                  key={playlist.id}
+                  playlist={playlist}
+                  thumbs={thumbnails[idx] || []}
+                  onPress={() =>
+                    navigation.navigate("PlaylistDetail", {
+                      playlistId: playlist.id,
+                      title: playlistTitle,
+                      items: playlist.items,
+                    })
+                  }
+                />
+              ))}
             </ScrollView>
             {playlists.length > 0 && (
               <TouchableOpacity

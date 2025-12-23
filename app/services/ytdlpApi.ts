@@ -3,7 +3,7 @@ import { shareAsync } from "expo-sharing";
 import { Alert } from "react-native";
 
 export async function fetchDownloadUrl(youtubeUrl: string): Promise<string> {
-  const response = await fetch("https://f66f3275c28d.ngrok-free.app/baixar", {
+  const response = await fetch("https://1812bb20327e.ngrok-free.app/baixar", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ url: youtubeUrl }),
