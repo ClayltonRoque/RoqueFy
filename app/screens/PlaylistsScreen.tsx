@@ -19,17 +19,38 @@ import {
   fetchThumbnailsPlaylist,
   fetchYouTubePlaylistData,
 } from "../services/youtubeApi";
-import { Playlist, PlaylistItem } from "../types/music";
+import { Music, Playlist } from "../types/music";
 
 type PlaylistStackParamList = {
   PlaylistDetail: {
     playlistId: string;
     title: string;
-    items: PlaylistItem[];
+    items: Music[];
   };
 };
 
 export default function MusicsScreen() {
+  // Estado para controlar o menu de ações
+  const [actionModalVisible, setActionModalVisible] = useState(false);
+  const [selectedPlaylistId, setSelectedPlaylistId] = useState<string | null>(
+    null
+  );
+
+  function openActionModal(playlistId: string) {
+    setSelectedPlaylistId(playlistId);
+    setActionModalVisible(true);
+  }
+
+  function closeActionModal() {
+    setActionModalVisible(false);
+    setSelectedPlaylistId(null);
+  }
+  // Função para deletar uma playlist pelo id
+  async function handleDeletePlaylist(playlistId: string) {
+    const filtered = playlists.filter((p) => p.id !== playlistId);
+    setPlaylists(filtered);
+    await AsyncStorage.setItem("playlists", JSON.stringify(filtered));
+  }
   const [modalVisible, setModalVisible] = useState(false);
   const [playlistTitle, setPlaylistTitle] = useState("");
   const [playlistLink, setPlaylistLink] = useState("");
@@ -39,7 +60,6 @@ export default function MusicsScreen() {
   const navigation =
     useNavigation<NativeStackNavigationProp<PlaylistStackParamList>>();
 
-  // Função para atualizar thumbnails
   async function setPlaylistThumbnails(playlistsArr: Playlist[]) {
     const thumbsArr: string[][] = [];
     for (const playlist of playlistsArr) {
@@ -71,11 +91,11 @@ export default function MusicsScreen() {
 
   const closeModal = () => {
     setModalVisible(false);
-    setPlaylistTitle("");
   };
 
   async function handleSave() {
-    let items: PlaylistItem[] = [];
+    let items: Music[] = [];
+    let title: string = playlistTitle;
 
     if (playlistLink.trim()) {
       const match = playlistLink.match(/[?&]list=([a-zA-Z0-9_-]+)/);
@@ -83,19 +103,13 @@ export default function MusicsScreen() {
 
       if (playlistId) {
         try {
-          console.log("Buscando playlistId:", playlistId);
           const playlistData = await fetchYouTubePlaylistData(playlistId);
 
-          setPlaylistTitle(playlistData.title);
+          title = playlistData.title;
+
           items = playlistData.items;
         } catch (e) {
           console.log("Erro ao buscar playlist do YouTube:", e);
-          Alert.alert(
-            "Erro ao buscar playlist",
-            `Não foi possível buscar a playlist do YouTube.\nID: ${playlistId}\nErro: ${
-              e?.message || e
-            }`
-          );
           return e;
         }
       } else {
@@ -108,11 +122,13 @@ export default function MusicsScreen() {
 
       const newPlaylist = {
         id: Date.now().toString(),
-        title: playlistTitle,
+        title: title,
         items,
       };
 
       const newPlaylists = [...playlists, newPlaylist];
+
+      await AsyncStorage.setItem("playlists", JSON.stringify(newPlaylists));
 
       setPlaylists(newPlaylists);
 
@@ -160,19 +176,89 @@ export default function MusicsScreen() {
               contentContainerStyle={{ paddingBottom: 32 }}
             >
               {playlists.map((playlist, idx) => (
-                <PlaylistCard
-                  key={playlist.id}
-                  playlist={playlist}
-                  thumbs={thumbnails[idx] || []}
-                  onPress={() =>
-                    navigation.navigate("PlaylistDetail", {
-                      playlistId: playlist.id,
-                      title: playlistTitle,
-                      items: playlist.items,
-                    })
-                  }
-                />
+                <View key={playlist.id} style={{ position: "relative" }}>
+                  <PlaylistCard
+                    playlist={playlist}
+                    thumbs={thumbnails[idx] || []}
+                    onPress={() =>
+                      navigation.navigate("PlaylistDetail", {
+                        playlistId: playlist.id,
+                        title: playlistTitle,
+                        items: playlist.items,
+                      })
+                    }
+                  />
+                  <TouchableOpacity
+                    style={{
+                      position: "absolute",
+                      top: 8,
+                      right: 8,
+                      zIndex: 2,
+                    }}
+                    onPress={() => openActionModal(playlist.id)}
+                  >
+                    <MaterialIcons name="more-vert" size={24} color="#fff" />
+                  </TouchableOpacity>
+                </View>
               ))}
+              {/* Modal de ações da playlist */}
+              <Modal
+                visible={actionModalVisible}
+                transparent
+                animationType="fade"
+                onRequestClose={closeActionModal}
+              >
+                <Pressable
+                  style={{
+                    flex: 1,
+                    backgroundColor: "rgba(0,0,0,0.4)",
+                    justifyContent: "center",
+                    alignItems: "center",
+                  }}
+                  onPress={closeActionModal}
+                >
+                  <View
+                    style={{
+                      backgroundColor: "#22223b",
+                      borderRadius: 12,
+                      padding: 24,
+                      minWidth: 220,
+                    }}
+                  >
+                    <Text
+                      style={{
+                        color: "#fff",
+                        fontSize: 18,
+                        fontWeight: "bold",
+                        marginBottom: 16,
+                      }}
+                    >
+                      Ações
+                    </Text>
+                    <TouchableOpacity
+                      style={{ paddingVertical: 12 }}
+                      onPress={async () => {
+                        if (selectedPlaylistId) {
+                          await handleDeletePlaylist(selectedPlaylistId);
+                          closeActionModal();
+                        }
+                      }}
+                    >
+                      <Text style={{ color: "#ff5555", fontSize: 16 }}>
+                        Excluir playlist
+                      </Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity
+                      style={{ paddingVertical: 12 }}
+                      onPress={closeActionModal}
+                    >
+                      <Text style={{ color: "#fff", fontSize: 16 }}>
+                        Cancelar
+                      </Text>
+                    </TouchableOpacity>
+                  </View>
+                </Pressable>
+              </Modal>
             </ScrollView>
             {playlists.length > 0 && (
               <TouchableOpacity

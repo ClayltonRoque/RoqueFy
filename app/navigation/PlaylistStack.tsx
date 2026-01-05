@@ -1,8 +1,8 @@
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import React from "react";
 import MusicDetailScreen from "../screens/MusicDetail";
-import MusicsScreen from "../screens/MusicsScreen";
 import PlaylistDetailScreen from "../screens/PlaylistDetail";
+import MusicsScreen from "../screens/PlaylistsScreen";
 
 export type PlaylistStackParamList = {
   MusicsScreen: undefined;

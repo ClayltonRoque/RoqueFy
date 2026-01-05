@@ -20,7 +20,25 @@ type MusicDetailRouteProp = RouteProp<{ params: Music }, "params">;
 export default function MusicDetailScreen() {
   const route = useRoute<MusicDetailRouteProp>();
   const navigation = useNavigation();
-  const { link, lyrics } = route.params;
+  const { title, author, link } = route.params;
+  const [lyrics, setLyrics] = useState(route.params.lyrics || "");
+
+  useEffect(() => {
+    async function fetchLyricsIfEmpty() {
+      if (!lyrics.length) {
+        try {
+          const { searchGenius } = await import("../services/geniusApi");
+          const foundLyrics = await searchGenius(title, author);
+
+          setLyrics(foundLyrics);
+        } catch (e) {
+          setLyrics("Letra não encontrada.");
+          console.log("Error fetching lyrics:", e);
+        }
+      }
+    }
+    fetchLyricsIfEmpty();
+  }, [lyrics, title, author]);
   const [playerError, setPlayerError] = useState(false);
   const [videoId, setVideoId] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<"lyrics" | "details">("lyrics");

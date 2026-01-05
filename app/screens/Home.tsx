@@ -50,6 +50,7 @@ export default function HomeScreen() {
       const newMusics: Music[] = [
         ...musics,
         {
+          id: youtubeLinkData.id,
           link: musicLink,
           author: author,
           title: youtubeLinkData.snippet.title,

@@ -18,10 +18,10 @@ export default function MusicList({
           author={music.author}
           onPress={() =>
             navigation.navigate("MusicDetail", {
-              title: music.title || "Música",
+              title: music.title,
               link: music.link,
-              author: music.author || "Desconhecido",
-              lyrics: music.lyrics || "Nao encontrado lyrics",
+              author: music.author,
+              lyrics: music.lyrics,
               thumbnail: music.thumbnail,
               likeCount: music.likeCount,
               viewCount: music.viewCount,

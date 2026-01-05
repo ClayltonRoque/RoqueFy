@@ -1,6 +1,6 @@
 // Busca dados de uma playlist do YouTube (título e itens)
 import Constants from "expo-constants";
-import { PlaylistItem } from "../types/music";
+import type { Music } from "../types/music";
 
 export async function fetchYouTubePlaylistData(playlistId: string) {
   const youtubeKeyApi = Constants.expoConfig?.extra?.YOUTUBE_API_KEY;
@@ -11,24 +11,61 @@ export async function fetchYouTubePlaylistData(playlistId: string) {
   if (!playlistJson.items || playlistJson.items.length === 0) {
     throw new Error("Playlist não encontrada ou API sem permissão");
   }
-  console.log("Playlist JSON:", playlistJson.items[0].snippet.title);
 
   const playlistTitle = playlistJson.items[0].snippet.title;
 
   // Busca até 50 itens da playlist
-  const itemsUrl = `https://www.googleapis.com/youtube/v3/playlistItems?part=snippet&maxResults=50&playlistId=${playlistId}&key=${youtubeKeyApi}`;
+  // 1. Buscar IDs dos vídeos da playlist
+  const itemsUrl = `https://www.googleapis.com/youtube/v3/playlistItems?part=snippet,contentDetails&fields=items(snippet(resourceId,channelTitle,title,thumbnails))&maxResults=50&playlistId=${playlistId}&key=${youtubeKeyApi}`;
   const itemsRes = await fetch(itemsUrl);
   const itemsJson = await itemsRes.json();
   if (!itemsJson.items || itemsJson.items.length === 0) {
     throw new Error("Nenhum item encontrado na playlist");
   }
-  // Mapeia para PlaylistItem
-  const items = itemsJson.items.map((item: any) => ({
-    id: item.snippet.resourceId.videoId,
-    title: item.snippet.title,
-  }));
+
+  // Extrair IDs dos vídeos
+  const videoIds = itemsJson.items
+    .map((item: any) => item.snippet.resourceId?.videoId)
+    .filter(Boolean);
+
+  if (videoIds.length === 0) {
+    throw new Error("Nenhum vídeo válido encontrado na playlist");
+  }
+
+  // 2. Buscar detalhes (snippet + statistics) dos vídeos
+  const videosUrl = `https://www.googleapis.com/youtube/v3/videos?part=snippet,statistics&id=${videoIds.join(
+    ","
+  )}&key=${youtubeKeyApi}`;
+  const videosRes = await fetch(videosUrl);
+  const videosJson = await videosRes.json();
+  if (!videosJson.items || videosJson.items.length === 0) {
+    throw new Error("Não foi possível buscar detalhes dos vídeos");
+  }
+
+  const items: Music[] = await Promise.all(
+    videosJson.items.map(async (item: any) => {
+      const link = `https://music.youtube.com/watch?v=${item.id}`;
+
+      const author = sanitizeYouTubeAuthor(item.snippet.channelTitle);
+
+      return {
+        id: item.id,
+        link: link,
+        author: author,
+        title: item.snippet.title,
+        likeCount: item.statistics?.likeCount,
+        viewCount: item.statistics?.viewCount,
+        commentCount: item.statistics?.commentCount,
+        thumbnail:
+          item.snippet.thumbnails.maxres?.url ||
+          item.snippet.thumbnails.default?.url,
+        lyrics: "",
+      };
+    })
+  );
 
   console.log(items);
+
   return {
     title: playlistTitle,
     items,
@@ -51,7 +88,7 @@ export function sanitizeYouTubeAuthor(author: string) {
   return author;
 }
 
-export async function fetchThumbnailsPlaylist(playlist: PlaylistItem[]) {
+export async function fetchThumbnailsPlaylist(playlist: Music[]) {
   const firstFourPlaylist = playlist.slice(0, 4);
 
   const thumbs = await Promise.all(
@@ -65,7 +102,7 @@ export async function fetchThumbnailsPlaylist(playlist: PlaylistItem[]) {
           return youtubeLinkData.snippet.thumbnails.default.url;
         }
       } catch (e) {
-        // ignora erro individual
+        console.log("Erro ao buscar thumbnail do vídeo:", e);
       }
       return "";
     })

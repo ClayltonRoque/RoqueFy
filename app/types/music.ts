@@ -1,4 +1,5 @@
 export type Music = {
+  id: string;
   link: string;
   author: string;
   title: string;
@@ -9,13 +10,8 @@ export type Music = {
   lyrics: string;
 };
 
-export type PlaylistItem = {
-  id: string;
-  title: string;
-};
-
 export type Playlist = {
   id: string;
   title: string;
-  items: PlaylistItem[];
+  items: Music[];
 };

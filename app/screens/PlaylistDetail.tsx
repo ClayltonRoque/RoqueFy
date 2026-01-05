@@ -2,7 +2,6 @@ import Feather from "@expo/vector-icons/Feather";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { RouteProp, useNavigation, useRoute } from "@react-navigation/native";
-import Constants from "expo-constants";
 import React, { useState } from "react";
 import {
   ScrollView,
@@ -14,17 +13,13 @@ import {
 import FormModal from "../components/FormModal";
 import MusicList from "../components/MusicList";
 import { sharedStyles } from "../styles/shared";
-
-type PlaylistItem = {
-  id: string;
-  title: string;
-};
+import type { Music } from "../types/music";
 
 type PlaylistStackParamList = {
   params: {
     id: string;
     title: string;
-    items: PlaylistItem[];
+    items: Music[];
   };
 };
 
@@ -35,54 +30,33 @@ export default function PlaylistDetailScreen() {
   const [musicLink, setMusicLink] = useState("");
   const [lyrics, setLyrics] = useState("");
   const [loading, setLoading] = useState(false);
-  const [musics, setMusics] = useState<any[]>([]);
+  const [musics, setMusics] = useState<Music[]>([]);
 
   const title = route.params.title || "Playlist";
 
   React.useEffect(() => {
-    // Carregar músicas salvas ao iniciar
     AsyncStorage.getItem("playlist_" + route.params.id).then(async (saved) => {
-      if (saved) {
-        setMusics(JSON.parse(saved));
-      } else if (route.params.items && route.params.items.length > 0) {
-        // Buscar dados de todos os vídeos da playlist e salvar
-        const apiKey = Constants.expoConfig?.extra?.YOUTUBE_API_KEY; // Troque para sua chave
-        const itemsWithData = [];
-        for (const item of route.params.items) {
-          try {
-            const url = `https://www.googleapis.com/youtube/v3/videos?part=snippet,statistics&id=${item.id}&key=${apiKey}`;
-            const res = await fetch(url);
-            const data = await res.json();
+      // if (saved) {
+      //   setMusics(JSON.parse(saved));
+      //   return;
+      // }
 
-            console.log("YouTube data for", item.id, data);
-            if (data.items && data.items.length > 0) {
-              const video = data.items[0];
-              itemsWithData.push({
-                id: item.id,
-                title: video.snippet.title,
-                author: video.snippet.channelTitle,
-                thumbnail: video.snippet.thumbnails.default.url,
-                viewCount: video.statistics?.viewCount,
-                likeCount: video.statistics?.likeCount,
-                commentCount: video.statistics?.commentCount,
-                link: `https://www.youtube.com/watch?v=${item.id}`,
-              });
-            }
-          } catch (error) {
-            // ignora erro individual
-          }
+      if (route.params.items.length) {
+        for (const item of route.params.items) {
+          setMusics((prevMusics) => [...prevMusics, item]);
+
+          await AsyncStorage.setItem(
+            "playlist_" + route.params.id,
+            JSON.stringify([...musics, item])
+          );
         }
-        setMusics(itemsWithData);
-        await AsyncStorage.setItem(
-          "playlist_" + route.params.id,
-          JSON.stringify(itemsWithData)
-        );
       }
     });
-  }, [route.params.id, JSON.stringify(route.params.items)]);
+  }, [route.params.id, route.params.items]);
 
   async function handleSave() {
     setLoading(true);
+
     const newMusics = [
       ...musics,
       {
@@ -90,28 +64,18 @@ export default function PlaylistDetailScreen() {
         lyrics,
       },
     ];
+
     setMusics(newMusics);
+
     await AsyncStorage.setItem(
       "playlist_" + route.params.id,
       JSON.stringify(newMusics)
     );
+
     setModalVisible(false);
     setMusicLink("");
     setLyrics("");
     setLoading(false);
-  }
-
-  async function handleMusicPress(music: any) {
-    navigation.navigate("MusicDetail", {
-      title: music.title,
-      link: music.link,
-      thumbnail: music.thumbnail,
-      author: music.author,
-      lyrics: music.lyrics || "",
-      likeCount: music.likeCount,
-      viewCount: music.viewCount,
-      commentCount: music.commentCount,
-    });
   }
 
   return (
@@ -126,7 +90,6 @@ export default function PlaylistDetailScreen() {
         <View style={styles.header}>
           <Text style={sharedStyles.title}>{title}</Text>
         </View>
-
         {musics.length === 0 ? (
           <TouchableOpacity
             style={{ flex: 1, justifyContent: "center", alignItems: "center" }}
@@ -142,7 +105,7 @@ export default function PlaylistDetailScreen() {
             </Text>
           </TouchableOpacity>
         ) : (
-          <MusicList musics={musics} lyrics={lyrics} navigation={navigation} />
+          <MusicList musics={musics} navigation={navigation} />
         )}
         <FormModal
           visible={modalVisible}
