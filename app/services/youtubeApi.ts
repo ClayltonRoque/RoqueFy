@@ -64,8 +64,6 @@ export async function fetchYouTubePlaylistData(playlistId: string) {
     })
   );
 
-  console.log(items);
-
   return {
     title: playlistTitle,
     items,

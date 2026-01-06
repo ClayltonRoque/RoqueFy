@@ -7,7 +7,15 @@ export type Music = {
   viewCount: number;
   commentCount: number;
   thumbnail: string;
-  lyrics: string;
+  lyrics: LyricsSet;
+};
+
+export type LyricsSet = {
+  romanized: string;
+  english: string;
+  español: string;
+  русский: string;
+  native: string;
 };
 
 export type Playlist = {

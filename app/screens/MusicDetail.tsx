@@ -4,6 +4,8 @@ import React, { useEffect, useState } from "react";
 import {
   Alert,
   Linking,
+  Modal,
+  Pressable,
   ScrollView,
   StyleSheet,
   Text,
@@ -25,14 +27,14 @@ export default function MusicDetailScreen() {
 
   useEffect(() => {
     async function fetchLyricsIfEmpty() {
-      if (!lyrics.length) {
+      if (!lyrics.native) {
         try {
           const { searchGenius } = await import("../services/geniusApi");
           const foundLyrics = await searchGenius(title, author);
 
           setLyrics(foundLyrics);
         } catch (e) {
-          setLyrics("Letra não encontrada.");
+          setLyrics({ native: "Letra não encontrada." } as any);
           console.log("Error fetching lyrics:", e);
         }
       }
@@ -42,6 +44,8 @@ export default function MusicDetailScreen() {
   const [playerError, setPlayerError] = useState(false);
   const [videoId, setVideoId] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<"lyrics" | "details">("lyrics");
+  const [menuVisible, setMenuVisible] = useState(false);
+  const [activeLyrics, setActiveLyrics] = useState("native");
 
   useEffect(() => {
     setVideoId(getYouTubeId(link));
@@ -64,6 +68,19 @@ export default function MusicDetailScreen() {
     return Number(num).toLocaleString("pt-BR");
   }
 
+  function openMenu() {
+    setMenuVisible(true);
+  }
+
+  function closeMenu() {
+    setMenuVisible(false);
+  }
+
+  function changeLyrics(type: string) {
+    setActiveLyrics(type);
+    closeMenu();
+  }
+
   return (
     <View style={{ height: "100%", backgroundColor: "#22223b" }}>
       <View style={styles.header}>
@@ -74,6 +91,9 @@ export default function MusicDetailScreen() {
           <Feather name="arrow-left" size={24} color="#fff" />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>Detalhes da Música</Text>
+        <TouchableOpacity onPress={openMenu} style={styles.menuButton}>
+          <Feather name="more-vertical" size={24} color="#fff" />
+        </TouchableOpacity>
       </View>
       {videoId && !playerError ? (
         <View style={styles.videoContainer}>
@@ -125,7 +145,7 @@ export default function MusicDetailScreen() {
                   textAlign: "center",
                 }}
               >
-                {lyrics}
+                {lyrics[activeLyrics] || "Letra não disponível."}
               </Text>
             </View>
           </ScrollView>
@@ -210,6 +230,66 @@ export default function MusicDetailScreen() {
           <Text style={styles.tabLabel}>Baixar</Text>
         </TouchableOpacity>
       </View>
+      <Modal
+        visible={menuVisible}
+        transparent
+        animationType="fade"
+        onRequestClose={closeMenu}
+      >
+        <Pressable
+          style={{
+            flex: 1,
+            backgroundColor: "rgba(0,0,0,0.4)",
+            justifyContent: "center",
+            alignItems: "center",
+          }}
+          onPress={closeMenu}
+        >
+          <View
+            style={{
+              backgroundColor: "#22223b",
+              borderRadius: 12,
+              padding: 24,
+              minWidth: 220,
+            }}
+          >
+            <Text
+              style={{
+                color: "#fff",
+                fontSize: 18,
+                fontWeight: "bold",
+                marginBottom: 16,
+              }}
+            >
+              Selecionar Letra
+            </Text>
+            {Object.keys(lyrics)
+              .filter((key) => lyrics[key]?.length > 0) // Filtrar apenas letras disponíveis
+              .map((key) => (
+                <TouchableOpacity
+                  key={key}
+                  style={{ paddingVertical: 12 }}
+                  onPress={() => changeLyrics(key)}
+                >
+                  <Text
+                    style={{
+                      color: activeLyrics === key ? "#4f8cff" : "#fff",
+                      fontSize: 16,
+                    }}
+                  >
+                    {key.charAt(0).toUpperCase() + key.slice(1)}
+                  </Text>
+                </TouchableOpacity>
+              ))}
+            <TouchableOpacity
+              style={{ paddingVertical: 12 }}
+              onPress={closeMenu}
+            >
+              <Text style={{ color: "#fff", fontSize: 16 }}>Cancelar</Text>
+            </TouchableOpacity>
+          </View>
+        </Pressable>
+      </Modal>
     </View>
   );
 }
@@ -292,5 +372,8 @@ const styles = StyleSheet.create({
     color: "#fff",
     fontSize: 12,
     marginTop: 2,
+  },
+  menuButton: {
+    marginLeft: "auto",
   },
 });
