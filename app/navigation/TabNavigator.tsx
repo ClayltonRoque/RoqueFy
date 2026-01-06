@@ -1,7 +1,9 @@
 import AntDesign from "@expo/vector-icons/AntDesign";
+import Feather from "@expo/vector-icons/Feather";
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 import { getFocusedRouteNameFromRoute } from "@react-navigation/native";
+import SearchScreen from "../screens/SearchScreen";
 import HomeStack from "./HomeStack";
 import PlaylistStack from "./PlaylistStack";
 
@@ -35,6 +37,16 @@ export default function TabNavigator() {
             <AntDesign name="home" size={size} color={color} />
           ),
         })}
+      />
+
+      <Tab.Screen
+        name="Search"
+        component={SearchScreen}
+        options={{
+          tabBarIcon: ({ color, size }) => (
+            <Feather name="search" size={size} color={color} />
+          ),
+        }}
       />
 
       <Tab.Screen

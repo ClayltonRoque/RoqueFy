@@ -31,10 +31,17 @@ export default function HomeScreen() {
     useNavigation<NativeStackNavigationProp<HomeStackParamList>>();
 
   React.useEffect(() => {
+    const unsubscribe = navigation.addListener("focus", () => {
+      AsyncStorage.getItem("musics").then((saved) => {
+        if (saved) setMusics(JSON.parse(saved) as Music[]);
+      });
+    });
+    // Carrega na montagem também
     AsyncStorage.getItem("musics").then((saved) => {
       if (saved) setMusics(JSON.parse(saved) as Music[]);
     });
-  }, []);
+    return unsubscribe;
+  }, [navigation]);
 
   async function handleSave() {
     setLoading(true);

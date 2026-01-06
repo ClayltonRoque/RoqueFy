@@ -7,7 +7,7 @@ export type Music = {
   viewCount: number;
   commentCount: number;
   thumbnail: string;
-  lyrics: LyricsSet;
+  lyrics?: LyricsSet;
 };
 
 export type LyricsSet = {

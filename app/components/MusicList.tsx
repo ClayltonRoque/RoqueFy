@@ -9,9 +9,19 @@ export default function MusicList({
   musics: any[];
   navigation: any;
 }) {
+  const [musicList, setMusicList] = React.useState(musics);
+
+  React.useEffect(() => {
+    setMusicList(musics);
+  }, [musics]);
+
+  function handleDelete(link?: string) {
+    setMusicList((prev) => prev.filter((m) => m.link !== link));
+  }
+
   return (
     <ScrollView style={{ width: "100%" }}>
-      {musics.map((music, idx) => (
+      {musicList.map((music, idx) => (
         <MusicCard
           key={idx}
           link={music.link}
@@ -28,6 +38,7 @@ export default function MusicList({
               commentCount: music.commentCount,
             })
           }
+          onDelete={handleDelete}
         />
       ))}
     </ScrollView>

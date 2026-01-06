@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from "react";
 import {
   Image,
+  Modal,
+  Pressable,
   StyleSheet,
   Text,
   TouchableOpacity,
@@ -15,6 +17,7 @@ interface MusicCardProps {
   thumbnail?: string;
   onPress?: () => void;
   containerStyle?: ViewStyle;
+  onDelete?: (link?: string) => void;
 }
 
 export default function MusicCard({
@@ -24,6 +27,7 @@ export default function MusicCard({
   author: propAuthor,
   onPress,
   containerStyle,
+  onDelete,
 }: MusicCardProps) {
   const [title, setTitle] = useState<string | undefined>(propTitle);
   const [thumbnail, setThumbnail] = useState<string | undefined>(propThumbnail);
@@ -58,13 +62,24 @@ export default function MusicCard({
     }
   }, [link, propTitle, propThumbnail]);
 
+  const [actionModalVisible, setActionModalVisible] = useState(false);
+
+  async function handleDeleteMusic() {
+    // @ts-ignore
+    const AsyncStorage =
+      require("@react-native-async-storage/async-storage").default;
+    try {
+      const musicsJson = await AsyncStorage.getItem("musics");
+      let musics = musicsJson ? JSON.parse(musicsJson) : [];
+      musics = musics.filter((music: any) => music.link !== link);
+      await AsyncStorage.setItem("musics", JSON.stringify(musics));
+      if (onDelete) onDelete(link);
+    } catch (e) {}
+    setActionModalVisible(false);
+  }
+
   return (
-    <TouchableOpacity
-      style={[styles.card, containerStyle]}
-      activeOpacity={onPress ? 0.8 : 1}
-      onPress={onPress}
-      disabled={!onPress}
-    >
+    <View style={[styles.card, containerStyle]}>
       {thumbnail && (
         <View style={styles.thumbnailWrapper}>
           <Image
@@ -75,18 +90,86 @@ export default function MusicCard({
         </View>
       )}
       <View style={{ marginLeft: thumbnail ? 16 : 0, flex: 1 }}>
-        <Text style={styles.title}>{title}</Text>
-        {link && (
-          <Text style={styles.link} numberOfLines={1} ellipsizeMode="tail">
-            {propAuthor}
-          </Text>
-        )}
+        <TouchableOpacity
+          activeOpacity={onPress ? 0.8 : 1}
+          onPress={onPress}
+          disabled={!onPress}
+        >
+          <Text style={styles.title}>{title}</Text>
+          {link && (
+            <Text style={styles.link} numberOfLines={1} ellipsizeMode="tail">
+              {propAuthor}
+            </Text>
+          )}
+        </TouchableOpacity>
       </View>
-    </TouchableOpacity>
+      <TouchableOpacity
+        onPress={() => setActionModalVisible(true)}
+        style={{ justifyContent: "center", alignItems: "center" }}
+      >
+        <Text style={styles.menuIcon}>⋮</Text>
+      </TouchableOpacity>
+      {/* Modal de ações da música */}
+      <Modal
+        visible={actionModalVisible}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setActionModalVisible(false)}
+      >
+        <Pressable
+          style={{
+            flex: 1,
+            backgroundColor: "rgba(0,0,0,0.4)",
+            justifyContent: "center",
+            alignItems: "center",
+          }}
+          onPress={() => setActionModalVisible(false)}
+        >
+          <View
+            style={{
+              backgroundColor: "#22223b",
+              borderRadius: 12,
+              padding: 24,
+              minWidth: 220,
+            }}
+          >
+            <Text
+              style={{
+                color: "#fff",
+                fontSize: 18,
+                fontWeight: "bold",
+                marginBottom: 16,
+              }}
+            >
+              Ações
+            </Text>
+            <TouchableOpacity
+              style={{ paddingVertical: 12 }}
+              onPress={handleDeleteMusic}
+            >
+              <Text style={{ color: "#ff5555", fontSize: 16 }}>
+                Excluir música
+              </Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={{ paddingVertical: 12 }}
+              onPress={() => setActionModalVisible(false)}
+            >
+              <Text style={{ color: "#fff", fontSize: 16 }}>Cancelar</Text>
+            </TouchableOpacity>
+          </View>
+        </Pressable>
+      </Modal>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
+  menuIcon: {
+    fontSize: 24,
+    color: "#fff",
+    paddingHorizontal: 12,
+  },
   card: {
     backgroundColor: "#2d2d44",
     borderRadius: 12,
@@ -115,8 +198,8 @@ const styles = StyleSheet.create({
     borderRadius: 8,
   },
   title: {
-    fontSize: 16,
-    fontWeight: "bold",
+    fontSize: 15,
+    fontWeight: "600",
     color: "#fff",
   },
   link: {
