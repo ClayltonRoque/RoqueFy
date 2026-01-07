@@ -13,6 +13,7 @@ import {
   View,
 } from "react-native";
 import YoutubePlayer from "react-native-youtube-iframe";
+import { searchGenius } from "../services/geniusApi";
 import { getYouTubeId } from "../services/youtubeApi";
 import { baixarArquivo, fetchDownloadUrl } from "../services/ytdlpApi";
 import type { Music } from "../types/music";
@@ -29,7 +30,6 @@ export default function MusicDetailScreen() {
     async function fetchLyricsIfEmpty() {
       if (!lyrics.native) {
         try {
-          const { searchGenius } = await import("../services/geniusApi");
           const foundLyrics = await searchGenius(title, author);
 
           setLyrics(foundLyrics);
@@ -139,9 +139,10 @@ export default function MusicDetailScreen() {
               <Text
                 style={{
                   color: "#ccc",
-                  fontSize: 18,
+                  fontSize: 20,
                   lineHeight: 24,
-                  padding: 8,
+                  paddingBottom: 8,
+                  paddingHorizontal: 14,
                   textAlign: "center",
                 }}
               >

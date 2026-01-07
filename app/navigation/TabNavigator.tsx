@@ -42,11 +42,12 @@ export default function TabNavigator() {
       <Tab.Screen
         name="Search"
         component={SearchScreen}
-        options={{
+        options={({ route }) => ({
+          tabBarStyle: getTabBarStyle(route),
           tabBarIcon: ({ color, size }) => (
             <Feather name="search" size={size} color={color} />
           ),
-        }}
+        })}
       />
 
       <Tab.Screen

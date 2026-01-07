@@ -10,20 +10,42 @@ export async function getLyricsFromGenius(url: string): Promise<string> {
 
   const { document } = parseHTML(html);
 
+  function extractText(node: any): string {
+    let result = "";
+
+    if (node.nodeName === "BR") {
+      return "\n";
+    }
+
+    if (node.childNodes && node.childNodes.length > 0) {
+      node.childNodes.forEach((child: any) => {
+        result += extractText(child);
+      });
+    } else if (node.textContent) {
+      result += node.textContent;
+    }
+
+    return result;
+  }
+
   document
     .querySelectorAll('[data-lyrics-container="true"]')
     .forEach((element) => {
-      element.childNodes.forEach((node) => {
-        if (node.nodeName === "BR") {
-          lyrics += "\n";
-        } else {
-          lyrics += node.textContent;
-        }
-      });
-      lyrics += "\n";
+      lyrics += extractText(element) + "\n";
     });
 
-  lyrics = lyrics.replace(/^.*?\n/, "");
+  let lines = lyrics.split("\n").map((l) => l.trim());
+
+  let cleaned: string[] = [];
+
+  for (let i = 0; i < lines.length; i++) {
+    if (lines[i] === "" && cleaned[cleaned.length - 1] === "") continue;
+    cleaned.push(lines[i]);
+  }
+
+  lyrics = cleaned.join("\n");
+
+  lyrics = lyrics.replace(/^.*?\n/, "").trim();
 
   return lyrics.trim();
 }
@@ -34,7 +56,7 @@ export async function searchGenius(
 ): Promise<LyricsSet> {
   const token = Constants.expoConfig?.extra?.GENIUS_API_KEY;
 
-  const query = encodeURIComponent(`${author} ${title}`);
+  const query = `${author} ${title}`.toLowerCase();
 
   let res = {} as Response;
 
@@ -59,16 +81,12 @@ export async function searchGenius(
   const hit = data.response.hits.filter((h: any) => {
     const normResultTitle = normalize(h.result.title);
 
-    console.log(normResultTitle, normTitle);
-
     if (h.result.lyrics_state !== "complete") return false;
 
     return (
       normResultTitle.includes(normTitle) || normTitle.includes(normResultTitle)
     );
   });
-
-  console.log(hit);
 
   let romanizedHit = "";
   let englishHit = "";
