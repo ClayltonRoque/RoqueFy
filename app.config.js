@@ -18,6 +18,7 @@ export default {
             supportsTablet: true
         },
         android: {
+            package: "roque.fy",
             adaptiveIcon: {
                 foregroundImage: './assets/adaptive-icon.png',
                 backgroundColor: '#FFFFFF'
@@ -28,7 +29,10 @@ export default {
         },
         extra: {
             YOUTUBE_API_KEY: process.env.YOUTUBE_API_KEY,
-            GENIUS_API_KEY: process.env.GENIUS_API_KEY
+            GENIUS_API_KEY: process.env.GENIUS_API_KEY,
+            eas: {
+                projectId: "40d166c1-5f5b-49d5-8c31-ca272a2bdae1"
+            }
         }
     }
 };

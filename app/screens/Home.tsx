@@ -12,6 +12,7 @@ import {
 } from "react-native";
 import FormModal from "../components/FormModal";
 import MusicList from "../components/MusicList";
+import { usePlayer } from "../components/PlayerContext";
 import type { HomeStackParamList } from "../navigation/HomeStack";
 import { searchGenius } from "../services/geniusApi";
 import {
@@ -42,6 +43,19 @@ export default function HomeScreen() {
     });
     return unsubscribe;
   }, [navigation]);
+
+  const { currentMusic } = usePlayer();
+
+  React.useEffect(() => {
+    if (currentMusic) {
+      navigation.navigate("MusicDetail", {
+        title: currentMusic.title,
+        link: currentMusic.link,
+        thumbnail: currentMusic.thumbnail,
+        author: currentMusic.author,
+      });
+    }
+  }, [currentMusic]);
 
   async function handleSave() {
     setLoading(true);

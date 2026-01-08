@@ -1,6 +1,7 @@
 import React from "react";
 import { ScrollView } from "react-native";
 import MusicCard from "./MusicCard";
+import { usePlayer } from "./PlayerContext";
 
 export default function MusicList({
   musics,
@@ -15,8 +16,15 @@ export default function MusicList({
     setMusicList(musics);
   }, [musics]);
 
+  const { setCurrentMusic, setIsPlaying } = usePlayer();
+
   function handleDelete(link?: string) {
     setMusicList((prev) => prev.filter((m) => m.link !== link));
+  }
+
+  function handlePlay(music: any) {
+    setCurrentMusic(music);
+    setIsPlaying(true);
   }
 
   return (
@@ -26,7 +34,8 @@ export default function MusicList({
           key={idx}
           link={music.link}
           author={music.author}
-          onPress={() =>
+          onPress={() => {
+            handlePlay(music);
             navigation.navigate("MusicDetail", {
               title: music.title,
               link: music.link,
@@ -36,8 +45,8 @@ export default function MusicList({
               likeCount: music.likeCount,
               viewCount: music.viewCount,
               commentCount: music.commentCount,
-            })
-          }
+            });
+          }}
           onDelete={handleDelete}
         />
       ))}

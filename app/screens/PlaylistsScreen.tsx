@@ -14,6 +14,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import { usePlayer } from "../components/PlayerContext";
 import PlaylistCard from "../components/PlaylistCard";
 import {
   fetchThumbnailsPlaylist,
@@ -137,6 +138,13 @@ export default function MusicsScreen() {
       setPlaylistLink("");
     }
   }
+  const { setCurrentMusic, setIsPlaying } = usePlayer();
+
+  function handlePlayMusic(music) {
+    setCurrentMusic(music);
+    setIsPlaying(true);
+  }
+
   return (
     <View style={{ flex: 1 }}>
       <View
@@ -180,6 +188,10 @@ export default function MusicsScreen() {
                   <PlaylistCard
                     playlist={playlist}
                     thumbs={thumbnails[idx] || []}
+                    onPressMusic={(music) => {
+                      handlePlayMusic(music);
+                      navigation.navigate("MusicDetail", music);
+                    }}
                     onPress={() =>
                       navigation.navigate("PlaylistDetail", {
                         playlistId: playlist.id,
