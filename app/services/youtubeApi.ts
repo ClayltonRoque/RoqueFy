@@ -1,29 +1,31 @@
-// Busca dados de uma playlist do YouTube (título e itens)
 import Constants from "expo-constants";
 import type { Music } from "../types/music";
 
 export async function fetchYouTubePlaylistData(playlistId: string) {
   const youtubeKeyApi = Constants.expoConfig?.extra?.YOUTUBE_API_KEY;
-  // Busca metadados da playlist
+
   const playlistUrl = `https://www.googleapis.com/youtube/v3/playlists?part=snippet&id=${playlistId}&key=${youtubeKeyApi}`;
+
   const playlistRes = await fetch(playlistUrl);
+
   const playlistJson = await playlistRes.json();
+
   if (!playlistJson.items || playlistJson.items.length === 0) {
     throw new Error("Playlist não encontrada ou API sem permissão");
   }
 
   const playlistTitle = playlistJson.items[0].snippet.title;
 
-  // Busca até 50 itens da playlist
-  // 1. Buscar IDs dos vídeos da playlist
   const itemsUrl = `https://www.googleapis.com/youtube/v3/playlistItems?part=snippet,contentDetails&fields=items(snippet(resourceId,channelTitle,title,thumbnails))&maxResults=50&playlistId=${playlistId}&key=${youtubeKeyApi}`;
+
   const itemsRes = await fetch(itemsUrl);
+
   const itemsJson = await itemsRes.json();
+
   if (!itemsJson.items || itemsJson.items.length === 0) {
     throw new Error("Nenhum item encontrado na playlist");
   }
 
-  // Extrair IDs dos vídeos
   const videoIds = itemsJson.items
     .map((item: any) => item.snippet.resourceId?.videoId)
     .filter(Boolean);
@@ -32,12 +34,13 @@ export async function fetchYouTubePlaylistData(playlistId: string) {
     throw new Error("Nenhum vídeo válido encontrado na playlist");
   }
 
-  // 2. Buscar detalhes (snippet + statistics) dos vídeos
-  const videosUrl = `https://www.googleapis.com/youtube/v3/videos?part=snippet,statistics&id=${videoIds.join(
-    ","
-  )}&key=${youtubeKeyApi}`;
+  const allIds = videoIds.join(",");
+
+  const videosUrl = `https://www.googleapis.com/youtube/v3/videos?part=snippet,statistics&id=${allIds}&key=${youtubeKeyApi}`;
   const videosRes = await fetch(videosUrl);
+
   const videosJson = await videosRes.json();
+
   if (!videosJson.items || videosJson.items.length === 0) {
     throw new Error("Não foi possível buscar detalhes dos vídeos");
   }
