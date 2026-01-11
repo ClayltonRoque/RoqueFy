@@ -1,62 +1,61 @@
-import RNFS from "react-native-fs";
+import * as FileSystem from "expo-file-system/legacy";
 
-export const MUSICS_DIR = `${RNFS.DocumentDirectoryPath}/Musics`;
-export const PLAYLISTS_DIR = `${RNFS.DocumentDirectoryPath}/Playlists`;
+export const MUSICS_DIR = FileSystem.documentDirectory + "Musics/";
+export const PLAYLISTS_DIR = FileSystem.documentDirectory + "Playlists/";
 
-export async function ensureMusicsDir() {
-  const exists = await RNFS.exists(MUSICS_DIR);
+export async function ensureDir(dirUri: string) {
+  const dirInfo = await FileSystem.getInfoAsync(dirUri);
 
-  if (!exists) {
-    await RNFS.mkdir(MUSICS_DIR);
-  }
-}
-
-export async function ensurePlaylistsDir() {
-  const exists = await RNFS.exists(PLAYLISTS_DIR);
-
-  if (!exists) {
-    await RNFS.mkdir(PLAYLISTS_DIR);
-  }
-}
-
-export async function ensurePlaylistFolder(
-  playlistName: string
-): Promise<string> {
-  const playlistFolder = `${PLAYLISTS_DIR}/${playlistName}`;
-  const exists = await RNFS.exists(playlistFolder);
-
-  if (!exists) {
-    await RNFS.mkdir(playlistFolder);
+  if (!dirInfo.exists) {
+    await FileSystem.makeDirectoryAsync(dirUri, {
+      intermediates: true,
+    });
   }
 
-  return playlistFolder;
+  return dirUri;
 }
 
 export async function saveMusic(
-  fileName: string,
-  filePath: string
+  filePath: string,
+  fileName: string
 ): Promise<string> {
-  await ensureMusicsDir();
+  // Caminho público para Download (Android)
+  const downloadDir = FileSystem.documentDirectory;
+  const finalPath = `${downloadDir}Download/${fileName}`;
 
-  const finalPath = `${MUSICS_DIR}/${fileName}`;
+  // Garante que a pasta Download existe
+  try {
+    await FileSystem.makeDirectoryAsync(`${downloadDir}Download/`, {
+      intermediates: true,
+    });
+  } catch (e) {
+    console.log("Erro ao criar diretório Download:", e);
+  }
 
-  await RNFS.moveFile(filePath, finalPath);
-
+  console.log("Moving file from", filePath, "to", finalPath);
+  await FileSystem.copyAsync({
+    from: filePath,
+    to: finalPath,
+  });
   return finalPath;
 }
 
 export async function saveMusicToPlaylist(
   playlistName: string,
-  fileName: string,
-  filePath: string
+  fileName: string
 ): Promise<string> {
-  await ensurePlaylistsDir();
+  await ensureDir(PLAYLISTS_DIR);
 
-  const playlistFolder = await ensurePlaylistFolder(playlistName);
+  const sourcePath = `${MUSICS_DIR}${fileName}`;
 
-  const finalPath = `${playlistFolder}/${fileName}`;
+  const playlistDir = await ensureDir(`${PLAYLISTS_DIR}${playlistName}/`);
 
-  await RNFS.moveFile(filePath, finalPath);
+  const finalPath = `${playlistDir}${fileName}`;
+
+  await FileSystem.moveAsync({
+    from: sourcePath,
+    to: finalPath,
+  });
 
   return finalPath;
 }
