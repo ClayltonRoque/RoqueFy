@@ -1,8 +1,8 @@
 import * as FileSystem from "expo-file-system/legacy";
-import { saveMusic } from "./fileManager";
+import * as MediaLibrary from "expo-media-library";
 
 export async function fetchDownloadUrl(youtubeUrl: string): Promise<string> {
-  const response = await fetch("https://3dd9ff76c411.ngrok-free.app/baixar", {
+  const response = await fetch("https://94634a31d180.ngrok-free.app/baixar", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ url: youtubeUrl }),
@@ -25,9 +25,37 @@ export async function baixarArquivo(downloadUrl: string) {
       FileSystem.cacheDirectory + fileName
     );
 
-    console.log("Arquivo baixado para:", downloadRes.uri);
+    // Solicita permissão de escrita na galeria (WRITE_EXTERNAL_STORAGE)
+    const { status, granted } = await MediaLibrary.requestPermissionsAsync(
+      true
+    );
 
-    await saveMusic(downloadRes.uri, fileName);
+    if (status !== "granted" && !granted) {
+      throw new Error("Permissão para acessar a galeria negada");
+    }
+
+    const asset = await MediaLibrary.createAssetAsync(downloadRes.uri);
+
+    let album = await MediaLibrary.getAlbumAsync("RoqueFY/Musics");
+
+    if (!album) {
+      let rootAlbum = await MediaLibrary.getAlbumAsync("RoqueFY");
+
+      if (!rootAlbum) {
+        rootAlbum = await MediaLibrary.createAlbumAsync(
+          "RoqueFY",
+          asset,
+          false
+        );
+      }
+      album = await MediaLibrary.createAlbumAsync(
+        "RoqueFY/Musics",
+        asset,
+        false
+      );
+    } else {
+      await MediaLibrary.addAssetsToAlbumAsync([asset], album, false);
+    }
   } catch (e: any) {
     console.log("Erro ao baixar", e.message);
   }
