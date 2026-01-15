@@ -61,12 +61,19 @@ export default function HomeScreen() {
     setLoading(true);
     try {
       const youtubeLinkData = await fetchYouTubeData(musicLink);
-
       const author = sanitizeYouTubeAuthor(
         youtubeLinkData.snippet.channelTitle
       );
-
       const lyrics = await searchGenius(youtubeLinkData.snippet.title, author);
+
+      // Verifica se a música já existe
+      const exists = musics.some((m) => m.id === youtubeLinkData.id);
+      if (exists) {
+        setLoading(false);
+        setModalVisible(false);
+        alert("Música já existe");
+        return;
+      }
 
       const newMusics: Music[] = [
         ...musics,
@@ -86,11 +93,8 @@ export default function HomeScreen() {
       ];
 
       setMusics(newMusics);
-
       await AsyncStorage.setItem("musics", JSON.stringify(newMusics));
-
       setModalVisible(false);
-
       setMusicLink("");
     } finally {
       setLoading(false);

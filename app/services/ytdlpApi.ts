@@ -41,7 +41,7 @@ export async function baixarArquivo(downloadUrl: string) {
     if (!album) {
       let rootAlbum = await MediaLibrary.getAlbumAsync("RoqueFY");
 
-      if (!rootAlbum) {
+      if (!rootAlbum) { 
         rootAlbum = await MediaLibrary.createAlbumAsync(
           "RoqueFY",
           asset,

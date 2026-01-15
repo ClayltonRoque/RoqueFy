@@ -105,9 +105,7 @@ export default function MusicsScreen() {
       if (playlistId) {
         try {
           const playlistData = await fetchYouTubePlaylistData(playlistId);
-
           title = playlistData.title;
-
           items = playlistData.items;
         } catch (e) {
           console.log("Erro ao buscar playlist do YouTube:", e);
@@ -128,13 +126,28 @@ export default function MusicsScreen() {
       };
 
       const newPlaylists = [...playlists, newPlaylist];
-
       await AsyncStorage.setItem("playlists", JSON.stringify(newPlaylists));
-
       setPlaylists(newPlaylists);
 
-      closeModal();
+      // Salvar todas as músicas da playlist em "musics" (evitando duplicatas)
+      try {
+        const savedMusicsStr = await AsyncStorage.getItem("musics");
 
+        console.log(savedMusicsStr);
+        let savedMusics: Music[] = savedMusicsStr
+          ? JSON.parse(savedMusicsStr)
+          : [];
+        // Adiciona apenas músicas que ainda não existem (por id)
+        const newMusics = items.filter(
+          (music) => !savedMusics.some((m) => m.id === music.id)
+        );
+        const allMusics = [...savedMusics, ...newMusics];
+        await AsyncStorage.setItem("musics", JSON.stringify(allMusics));
+      } catch (e) {
+        console.log("Erro ao salvar músicas no AsyncStorage:", e);
+      }
+
+      closeModal();
       setPlaylistLink("");
     }
   }
