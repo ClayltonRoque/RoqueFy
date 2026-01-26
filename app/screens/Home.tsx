@@ -5,12 +5,14 @@ import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import React, { useState } from "react";
 import {
   ActivityIndicator,
+  ScrollView,
   StyleSheet,
   Text,
   TouchableOpacity,
   View,
 } from "react-native";
 import FormModal from "../components/FormModal";
+import Jukebox from "../components/Jukebox";
 import MusicList from "../components/MusicList";
 import { usePlayer } from "../components/PlayerContext";
 import type { HomeStackParamList } from "../navigation/HomeStack";
@@ -26,6 +28,7 @@ export default function HomeScreen() {
   const [modalVisible, setModalVisible] = useState(false);
   const [musicLink, setMusicLink] = useState("");
   const [musics, setMusics] = useState<Music[]>([]);
+  const [jukeboxMusics, setJukeboxMusics] = useState<Music[]>([]);
   const [loading, setLoading] = useState(false);
 
   const navigation =
@@ -34,15 +37,29 @@ export default function HomeScreen() {
   React.useEffect(() => {
     const unsubscribe = navigation.addListener("focus", () => {
       AsyncStorage.getItem("musics").then((saved) => {
-        if (saved) setMusics(JSON.parse(saved) as Music[]);
+        if (saved) {
+          const allMusics = JSON.parse(saved) as Music[];
+          setMusics(allMusics);
+          setJukeboxMusics(getRandomMusics(allMusics, 27));
+        }
       });
     });
     // Carrega na montagem também
     AsyncStorage.getItem("musics").then((saved) => {
-      if (saved) setMusics(JSON.parse(saved) as Music[]);
+      if (saved) {
+        const allMusics = JSON.parse(saved) as Music[];
+        setMusics(allMusics);
+        setJukeboxMusics(getRandomMusics(allMusics, 27));
+      }
     });
     return unsubscribe;
   }, [navigation]);
+
+  function getRandomMusics(arr: Music[], n: number): Music[] {
+    if (arr.length <= n) return arr;
+    const shuffled = [...arr].sort(() => 0.5 - Math.random());
+    return shuffled.slice(0, n);
+  }
 
   const { currentMusic } = usePlayer();
 
@@ -55,7 +72,7 @@ export default function HomeScreen() {
         author: currentMusic.author,
       });
     }
-  }, [currentMusic]);
+  }, [currentMusic, navigation]);
 
   async function handleSave() {
     setLoading(true);
@@ -127,28 +144,37 @@ export default function HomeScreen() {
         )}
         {!loading && (
           <>
-            {musics.length === 0 ? (
-              <TouchableOpacity
-                style={{
-                  flex: 1,
-                  justifyContent: "center",
-                  alignItems: "center",
-                }}
-                onPress={() => setModalVisible(true)}
-                disabled={loading}
-              >
-                <Feather name="music" size={56} color="white" />
-                <View style={{ marginTop: 24 }}></View>
-                <Text style={{ color: "#fff", fontSize: 20 }}>
-                  Adicione sua primeira música
-                </Text>
-                <Text style={{ color: "#fff", opacity: 0.4 }}>
-                  Clique aqui para começar
-                </Text>
-              </TouchableOpacity>
-            ) : (
-              <MusicList musics={musics} navigation={navigation} />
-            )}
+            <ScrollView
+              style={{ width: "100%" }}
+              contentContainerStyle={{
+                alignItems: "center",
+                paddingBottom: 120,
+              }}
+            >
+              <Jukebox musics={jukeboxMusics} />
+              {musics.length === 0 ? (
+                <TouchableOpacity
+                  style={{
+                    flex: 1,
+                    justifyContent: "center",
+                    alignItems: "center",
+                  }}
+                  onPress={() => setModalVisible(true)}
+                  disabled={loading}
+                >
+                  <Feather name="music" size={56} color="white" />
+                  <View style={{ marginTop: 24 }}></View>
+                  <Text style={{ color: "#fff", fontSize: 20 }}>
+                    Adicione sua primeira música
+                  </Text>
+                  <Text style={{ color: "#fff", opacity: 0.4 }}>
+                    Clique aqui para começar
+                  </Text>
+                </TouchableOpacity>
+              ) : (
+                <MusicList musics={musics} navigation={navigation} />
+              )}
+            </ScrollView>
             <TouchableOpacity
               style={styles.fab}
               onPress={() => setModalVisible(true)}

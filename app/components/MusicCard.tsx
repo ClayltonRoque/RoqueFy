@@ -16,6 +16,7 @@ interface MusicCardProps {
   author?: string;
   thumbnail?: string;
   onPress?: () => void;
+  onLongPress?: () => void;
   containerStyle?: ViewStyle;
   onDelete?: (link?: string) => void;
 }
@@ -26,6 +27,7 @@ export default function MusicCard({
   thumbnail: propThumbnail,
   author: propAuthor,
   onPress,
+  onLongPress,
   containerStyle,
   onDelete,
 }: MusicCardProps) {
@@ -93,7 +95,8 @@ export default function MusicCard({
         <TouchableOpacity
           activeOpacity={onPress ? 0.8 : 1}
           onPress={onPress}
-          disabled={!onPress}
+          onLongPress={onLongPress}
+          disabled={!onPress && !onLongPress}
         >
           <Text style={styles.title}>{title}</Text>
           {link && (
