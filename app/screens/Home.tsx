@@ -2,6 +2,7 @@ import Feather from "@expo/vector-icons/Feather";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
+import dayjs from "dayjs";
 import React, { useState } from "react";
 import {
   ActivityIndicator,
@@ -13,6 +14,7 @@ import {
 } from "react-native";
 import FormModal from "../components/FormModal";
 import Jukebox from "../components/Jukebox";
+import MusicCarousel from "../components/MusicCarousel";
 import MusicList from "../components/MusicList";
 import { usePlayer } from "../components/PlayerContext";
 import type { HomeStackParamList } from "../navigation/HomeStack";
@@ -76,6 +78,7 @@ export default function HomeScreen() {
 
   async function handleSave() {
     setLoading(true);
+
     try {
       const youtubeLinkData = await fetchYouTubeData(musicLink);
       const author = sanitizeYouTubeAuthor(
@@ -106,6 +109,11 @@ export default function HomeScreen() {
             youtubeLinkData.snippet.thumbnails.maxres?.url ||
             youtubeLinkData.snippet.thumbnails.default?.url,
           lyrics: lyrics,
+          addedAt: dayjs().toISOString(),
+          playlists: [],
+          playCount: 0,
+          lastPlayed: "",
+          isDownloaded: false,
         },
       ];
 
@@ -151,6 +159,13 @@ export default function HomeScreen() {
                 paddingBottom: 120,
               }}
             >
+              {/* Carrossel com os 20 últimos itens */}
+              {musics.length > 0 && (
+                <MusicCarousel
+                  musics={musics.slice(-20).reverse()}
+                  onPress={(music) => navigation.navigate("MusicDetail", music)}
+                />
+              )}
               <Jukebox musics={jukeboxMusics} />
               {musics.length === 0 ? (
                 <TouchableOpacity

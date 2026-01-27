@@ -1,3 +1,5 @@
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import dayjs from "dayjs";
 import React from "react";
 import { ScrollView } from "react-native";
 import MusicCard from "./MusicCard";
@@ -22,9 +24,27 @@ export default function MusicList({
     setMusicList((prev) => prev.filter((m) => m.link !== link));
   }
 
-  function handlePlay(music: any) {
+  async function handlePlayAndCount(music: any) {
     setCurrentMusic(music);
     setIsPlaying(true);
+    try {
+      const musicsStr = await AsyncStorage.getItem("musics");
+      let musics = musicsStr ? JSON.parse(musicsStr) : [];
+      const idx = musics.findIndex((m: any) => m.id === music.id);
+      if (idx !== -1) {
+        musics[idx].playCount = (musics[idx].playCount || 0) + 1;
+        musics[idx].lastPlayed = dayjs().toISOString();
+        await AsyncStorage.setItem("musics", JSON.stringify(musics));
+        console.log(
+          `Music '${musics[idx].title}' playCount:`,
+          musics[idx].playCount,
+          "| lastPlayed:",
+          musics[idx].lastPlayed
+        );
+      }
+    } catch (e) {
+      console.log("Erro ao atualizar playCount/lastPlayed:", e);
+    }
   }
 
   return (
@@ -34,17 +54,10 @@ export default function MusicList({
           key={idx}
           link={music.link}
           author={music.author}
-          onPress={() => {
-            handlePlay(music);
+          onPress={async () => {
+            await handlePlayAndCount(music);
             navigation.navigate("MusicDetail", {
-              title: music.title,
-              link: music.link,
-              author: music.author,
-              lyrics: music.lyrics,
-              thumbnail: music.thumbnail,
-              likeCount: music.likeCount,
-              viewCount: music.viewCount,
-              commentCount: music.commentCount,
+              ...music,
             });
           }}
           onDelete={handleDelete}

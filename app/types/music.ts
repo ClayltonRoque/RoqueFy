@@ -8,6 +8,11 @@ export type Music = {
   commentCount: number;
   thumbnail: string;
   lyrics?: LyricsSet;
+  playlists: { id: string; title: string }[];
+  playCount: number;
+  lastPlayed: string;
+  addedAt: string;
+  isDownloaded: boolean;
 };
 
 export type LyricsSet = {
@@ -22,4 +27,8 @@ export type Playlist = {
   id: string;
   title: string;
   items: Music[];
+  playCount: number;
+  lastPlayed: number;
+  addedAt: number;
+  isDownloaded: boolean;
 };

@@ -126,6 +126,7 @@ export default function MusicsScreen() {
       };
 
       const newPlaylists = [...playlists, newPlaylist];
+
       await AsyncStorage.setItem("playlists", JSON.stringify(newPlaylists));
       setPlaylists(newPlaylists);
 
@@ -133,16 +134,38 @@ export default function MusicsScreen() {
       try {
         const savedMusicsStr = await AsyncStorage.getItem("musics");
 
-        console.log(savedMusicsStr);
         let savedMusics: Music[] = savedMusicsStr
           ? JSON.parse(savedMusicsStr)
           : [];
-        // Adiciona apenas músicas que ainda não existem (por id)
-        const newMusics = items.filter(
-          (music) => !savedMusics.some((m) => m.id === music.id)
-        );
-        const allMusics = [...savedMusics, ...newMusics];
-        await AsyncStorage.setItem("musics", JSON.stringify(allMusics));
+
+        // Atualiza ou adiciona músicas
+        const updatedMusics: Music[] = [...savedMusics];
+
+        for (const music of items) {
+          const idx = updatedMusics.findIndex((m) => m.id === music.id);
+
+          console.log(music);
+
+          if (idx !== -1) {
+            // Já existe, atualiza playlists
+            const playlistExists = updatedMusics[idx].playlists?.some(
+              (p) => p.id === newPlaylist.id
+            );
+            if (!playlistExists) {
+              updatedMusics[idx].playlists = [
+                ...(updatedMusics[idx].playlists || []),
+                { id: newPlaylist.id, title: newPlaylist.title },
+              ];
+            }
+          } else {
+            // Não existe, adiciona nova música com playlists preenchido
+            updatedMusics.push({
+              ...music,
+              playlists: [{ id: newPlaylist.id, title: newPlaylist.title }],
+            });
+          }
+        }
+        await AsyncStorage.setItem("musics", JSON.stringify(updatedMusics));
       } catch (e) {
         console.log("Erro ao salvar músicas no AsyncStorage:", e);
       }
