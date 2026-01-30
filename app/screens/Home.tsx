@@ -22,6 +22,7 @@ import { searchGenius } from "../services/geniusApi";
 import {
   fetchYouTubeData,
   sanitizeYouTubeAuthor,
+  sanitizeYouTubeTitle,
 } from "../services/youtubeApi";
 import { sharedStyles } from "../styles/shared";
 import type { Music } from "../types/music";
@@ -81,10 +82,14 @@ export default function HomeScreen() {
 
     try {
       const youtubeLinkData = await fetchYouTubeData(musicLink);
+
       const author = sanitizeYouTubeAuthor(
         youtubeLinkData.snippet.channelTitle
       );
-      const lyrics = await searchGenius(youtubeLinkData.snippet.title, author);
+
+      const title = sanitizeYouTubeTitle(youtubeLinkData.snippet.title, author);
+
+      const lyrics = await searchGenius(title, author);
 
       // Verifica se a música já existe
       const exists = musics.some((m) => m.id === youtubeLinkData.id);
@@ -101,7 +106,7 @@ export default function HomeScreen() {
           id: youtubeLinkData.id,
           link: musicLink,
           author: author,
-          title: youtubeLinkData.snippet.title,
+          title: title,
           likeCount: youtubeLinkData.statistics.likeCount,
           viewCount: youtubeLinkData.statistics.viewCount,
           commentCount: youtubeLinkData.statistics.commentCount,

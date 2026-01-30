@@ -50,12 +50,15 @@ export async function fetchYouTubePlaylistData(playlistId: string) {
       const link = `https://music.youtube.com/watch?v=${item.id}`;
 
       const author = sanitizeYouTubeAuthor(item.snippet.channelTitle);
+      const title = sanitizeYouTubeTitle(item.snippet.title, author);
+
+      console.log("Playlist item:", title);
 
       return {
         id: item.id,
         link: link,
         author: author,
-        title: item.snippet.title,
+        title: title,
         likeCount: item.statistics?.likeCount,
         viewCount: item.statistics?.viewCount,
         commentCount: item.statistics?.commentCount,
@@ -87,6 +90,36 @@ export function sanitizeYouTubeAuthor(author: string) {
     return author.replace(/ - Topic$/, "");
   }
   return author;
+}
+
+export function sanitizeYouTubeTitle(title: string, author: string) {
+  const garbagePatterns = [
+    /\(.*?\)/g,
+    /\[.*?\]/g,
+    /[-\.]/g,
+    /official.*$/i,
+    /clipe.*$/i,
+    /lyrics?.*$/i,
+    /ao vivo.*$/i,
+    /dvd.*$/i,
+    /videoclipe.*$/i,
+  ];
+
+  garbagePatterns.forEach((pattern) => {
+    title = title.replace(pattern, "");
+  });
+
+  // Remove espaços extras que podem ter sobrado após remoções
+  title = title.replace(/\s+/g, " ").trim();
+
+  if (title.toLowerCase().includes(author.toLowerCase())) {
+    return title
+      .replace(new RegExp(author, "gi"), "")
+      .replace(/\s+/g, " ")
+      .trim();
+  }
+
+  return title;
 }
 
 export async function fetchThumbnailsPlaylist(playlist: Music[]) {
