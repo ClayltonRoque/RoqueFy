@@ -2,7 +2,6 @@ import React, { useRef, useState } from "react";
 import {
   Animated,
   Dimensions,
-  Pressable,
   StyleSheet,
   Text,
   TouchableOpacity,
@@ -109,13 +108,7 @@ const MusicCarousel: React.FC<MusicCarouselProps> = ({
               style={[styles.pageContainer, { width: CARD_WIDTH }]}
             >
               {page.map((music, musicIndex) => (
-                <View
-                  key={music.id}
-                  style={[
-                    styles.musicItemContainer,
-                    { marginBottom: musicIndex < page.length - 1 ? 12 : 0 },
-                  ]}
-                >
+                <View key={music.id} style={[styles.musicItemContainer]}>
                   <MusicCard {...music} onPress={() => onPress?.(music)} />
                 </View>
               ))}
@@ -124,7 +117,7 @@ const MusicCarousel: React.FC<MusicCarouselProps> = ({
         </Animated.ScrollView>
 
         {/* Botões de navegação */}
-        <View style={styles.navigationContainer}>
+        {/* <View style={styles.navigationContainer}>
           <Pressable
             disabled={isFirstCard}
             onPress={goToPrevious}
@@ -140,7 +133,7 @@ const MusicCarousel: React.FC<MusicCarouselProps> = ({
           >
             <Text style={styles.navButtonText}>›</Text>
           </Pressable>
-        </View>
+        </View> */}
       </View>
     </View>
   );
@@ -178,13 +171,11 @@ const styles = StyleSheet.create({
     overflow: "visible",
   },
   contentContainer: {
-    paddingLeft: 16,
     alignItems: "flex-start",
   },
   pageContainer: {
-    paddingVertical: 8,
     justifyContent: "center",
-    marginRight: 16,
+    marginRight: 12,
   },
   musicItemContainer: {
     width: "100%",

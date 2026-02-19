@@ -1,4 +1,7 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import { useNavigation } from "@react-navigation/native";
+import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
+import dayjs from "dayjs";
 import Constants from "expo-constants";
 import React, { useState } from "react";
 import {
@@ -16,9 +19,21 @@ import {
 } from "../services/youtubeApi";
 import { Music } from "../types/music";
 
+type TabParamList = {
+  app: {
+    screen: string;
+    params: {
+      screen: string;
+      params: Music;
+    };
+  };
+};
+
 const SearchScreen = () => {
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<any[]>([]);
+
+  const navigation = useNavigation<NativeStackNavigationProp<TabParamList>>();
 
   const searchYouTube = async () => {
     const youtubeKeyApi = Constants.expoConfig?.extra?.YOUTUBE_API_KEY;
@@ -95,11 +110,38 @@ const SearchScreen = () => {
           item.snippet.thumbnails?.maxres?.url ||
           item.snippet.thumbnails?.default?.url ||
           "",
+        playlists: [],
+        playCount: 0,
+        lastPlayed: "",
+        addedAt: dayjs().toISOString(),
+        isDownloaded: false,
       };
 
       musics.push(music);
       await AsyncStorage.setItem("musics", JSON.stringify(musics));
-      alert("Music saved successfully!");
+
+      navigation.navigate("app", {
+        screen: "Home",
+        params: {
+          screen: "MusicDetail",
+          params: {
+            id: music.id,
+            title: music.title,
+            link: music.link,
+            author: music.author,
+            lyrics: music.lyrics,
+            thumbnail: music.thumbnail,
+            likeCount: music.likeCount,
+            viewCount: music.viewCount,
+            commentCount: music.commentCount,
+            playlists: music.playlists,
+            playCount: music.playCount,
+            lastPlayed: music.lastPlayed,
+            addedAt: music.addedAt,
+            isDownloaded: music.isDownloaded,
+          },
+        },
+      });
     } catch (error) {
       console.error("Error saving music:", error);
     }
@@ -113,10 +155,9 @@ const SearchScreen = () => {
         placeholderTextColor="#fff"
         value={query}
         onChangeText={setQuery}
+        onSubmitEditing={searchYouTube}
+        returnKeyType="search"
       />
-      <TouchableOpacity style={styles.searchButton} onPress={searchYouTube}>
-        <Text style={styles.searchButtonText}>Search</Text>
-      </TouchableOpacity>
       <FlatList
         data={results}
         keyExtractor={(item) => item.id}

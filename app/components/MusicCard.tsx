@@ -98,7 +98,9 @@ export default function MusicCard({
           onLongPress={onLongPress}
           disabled={!onPress && !onLongPress}
         >
-          <Text style={styles.title}>{title}</Text>
+          <Text style={styles.title} numberOfLines={2} ellipsizeMode="tail">
+            {title}
+          </Text>
           {link && (
             <Text style={styles.link} numberOfLines={1} ellipsizeMode="tail">
               {propAuthor}

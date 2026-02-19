@@ -2,6 +2,7 @@ import Feather from "@expo/vector-icons/Feather";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
+import type { HomeStackParamList } from "../navigation/HomeStack";
 import dayjs from "dayjs";
 import React, { useState } from "react";
 import {
@@ -15,9 +16,7 @@ import {
 import FormModal from "../components/FormModal";
 import Jukebox from "../components/Jukebox";
 import MusicCarousel from "../components/MusicCarousel";
-import MusicList from "../components/MusicList";
 import { usePlayer } from "../components/PlayerContext";
-import type { HomeStackParamList } from "../navigation/HomeStack";
 import { searchGenius } from "../services/geniusApi";
 import {
   fetchYouTubeData,
@@ -32,36 +31,46 @@ export default function HomeScreen() {
   const [musicLink, setMusicLink] = useState("");
   const [musics, setMusics] = useState<Music[]>([]);
   const [jukeboxMusics, setJukeboxMusics] = useState<Music[]>([]);
+  const [mostPlayedMusics, setMostPlayedMusics] = useState<Music[]>([]);
+  const [lastPlayedMusics, setLastPlayedMusics] = useState<Music[]>([]);
   const [loading, setLoading] = useState(false);
 
   const navigation =
     useNavigation<NativeStackNavigationProp<HomeStackParamList>>();
 
   React.useEffect(() => {
-    const unsubscribe = navigation.addListener("focus", () => {
-      AsyncStorage.getItem("musics").then((saved) => {
-        if (saved) {
-          const allMusics = JSON.parse(saved) as Music[];
-          setMusics(allMusics);
-          setJukeboxMusics(getRandomMusics(allMusics, 27));
-        }
-      });
-    });
     // Carrega na montagem também
     AsyncStorage.getItem("musics").then((saved) => {
       if (saved) {
         const allMusics = JSON.parse(saved) as Music[];
         setMusics(allMusics);
         setJukeboxMusics(getRandomMusics(allMusics, 27));
+        setMostPlayedMusics(getMostPlayedMusics(allMusics, 20));
+        setLastPlayedMusics(getLastPlayedMusics(allMusics, 20));
       }
     });
-    return unsubscribe;
   }, [navigation]);
 
   function getRandomMusics(arr: Music[], n: number): Music[] {
     if (arr.length <= n) return arr;
     const shuffled = [...arr].sort(() => 0.5 - Math.random());
     return shuffled.slice(0, n);
+  }
+
+  function getLastPlayedMusics(arr: Music[], n: number): Music[] {
+    const sorted = [...arr].sort((a, b) => {
+      const aTime = a.lastPlayed ? dayjs(a.lastPlayed).valueOf() : 0;
+      const bTime = b.lastPlayed ? dayjs(b.lastPlayed).valueOf() : 0;
+      return bTime - aTime;
+    });
+    return sorted.slice(0, n);
+  }
+
+  function getMostPlayedMusics(arr: Music[], n: number): Music[] {
+    const sorted = [...arr].sort(
+      (a, b) => (b.playCount || 0) - (a.playCount || 0)
+    );
+    return sorted.slice(0, n);
   }
 
   const { currentMusic } = usePlayer();
@@ -164,15 +173,29 @@ export default function HomeScreen() {
                 paddingBottom: 120,
               }}
             >
+              <Jukebox musics={jukeboxMusics} />
               {/* Carrossel com os 20 últimos itens */}
               {musics.length > 0 && (
                 <MusicCarousel
-                  musics={musics.slice(-20).reverse()}
+                  musics={mostPlayedMusics}
+                  title="Mais Tocadas"
                   onPress={(music) => navigation.navigate("MusicDetail", music)}
                 />
               )}
-              <Jukebox musics={jukeboxMusics} />
-              {musics.length === 0 ? (
+
+              <MusicCarousel
+                musics={lastPlayedMusics}
+                title="Escutadas Recentemente"
+                onPress={(music) => navigation.navigate("MusicDetail", music)}
+              />
+
+              <MusicCarousel
+                musics={musics.slice(-20).reverse()}
+                title="Ultimas Adicionadas"
+                onPress={(music) => navigation.navigate("MusicDetail", music)}
+              />
+
+              {/* {musics.length === 0 ? (
                 <TouchableOpacity
                   style={{
                     flex: 1,
@@ -193,7 +216,7 @@ export default function HomeScreen() {
                 </TouchableOpacity>
               ) : (
                 <MusicList musics={musics} navigation={navigation} />
-              )}
+              )} */}
             </ScrollView>
             <TouchableOpacity
               style={styles.fab}

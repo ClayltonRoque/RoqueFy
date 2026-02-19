@@ -1,5 +1,5 @@
 import React from "react";
-import { Dimensions, StyleSheet, View } from "react-native";
+import { Dimensions, StyleSheet, Text, View } from "react-native";
 import { useSharedValue } from "react-native-reanimated";
 import Carousel, { Pagination } from "react-native-reanimated-carousel";
 import { Music } from "../types/music";
@@ -21,45 +21,55 @@ const Jukebox: React.FC<JukeboxProps> = ({ musics }) => {
   const progress = useSharedValue(0);
 
   return (
-    <View style={styles.section}>
-      <Carousel
-        width={width}
-        height={380}
-        data={pages}
-        style={styles.container}
-        loop={false}
-        pagingEnabled
-        onProgressChange={(_, abs) => {
-          progress.value = abs;
-        }}
-        renderItem={({ item }) => (
-          <View
-            style={{
-              flexDirection: "row",
-              flexWrap: "wrap",
-              justifyContent: "center",
-            }}
-          >
-            {item.map((music: Music) => (
-              <View style={styles.cardWrapper} key={music.id}>
-                <JukeboxCard music={music} />
-              </View>
-            ))}
-          </View>
-        )}
-      />
-      <Pagination.Basic
-        progress={progress}
-        data={pages}
-        dotStyle={styles.dot}
-        activeDotStyle={styles.dotActive}
-        containerStyle={styles.pagination}
-      />
+    <View>
+      <Text style={styles.title}>JukeBox</Text>
+      <View style={styles.section}>
+        <Carousel
+          width={width}
+          height={380}
+          data={pages}
+          style={styles.container}
+          loop={false}
+          pagingEnabled
+          onProgressChange={(_, abs) => {
+            progress.value = abs;
+          }}
+          renderItem={({ item }) => (
+            <View
+              style={{
+                flexDirection: "row",
+                flexWrap: "wrap",
+                justifyContent: "center",
+              }}
+            >
+              {item.map((music: Music) => (
+                <View style={styles.cardWrapper} key={music.id}>
+                  <JukeboxCard music={music} />
+                </View>
+              ))}
+            </View>
+          )}
+        />
+        <Pagination.Basic
+          progress={progress}
+          data={pages}
+          dotStyle={styles.dot}
+          activeDotStyle={styles.dotActive}
+          containerStyle={styles.pagination}
+        />
+      </View>
     </View>
   );
 };
 
 const styles = StyleSheet.create({
+  title: {
+    fontSize: 20,
+    fontWeight: "bold",
+    color: "#fff",
+    marginLeft: 24,
+    marginBottom: 20,
+  },
   section: {
     width: "100%",
     backgroundColor: "#2a2a40",
@@ -77,11 +87,11 @@ const styles = StyleSheet.create({
     width: 110,
     alignItems: "center",
     justifyContent: "center",
-    margin: 4,
+    marginHorizontal: 2,
+    marginVertical: 2,
   },
   pagination: {
-    marginTop: 8,
-    marginBottom: 4,
+    marginBottom: 8,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
