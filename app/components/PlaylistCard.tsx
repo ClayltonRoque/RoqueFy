@@ -33,7 +33,7 @@ const PlaylistCard: React.FC<PlaylistCardProps> = ({
                     <View style={styles.thumbnailPlaceholder}>
                       <Image
                         source={{ uri: thumb }}
-                        style={{ width: 20, height: 20, borderRadius: 3 }}
+                        style={{ width: 40, height: 40, borderRadius: 3 }}
                       />
                     </View>
                   </View>
@@ -84,9 +84,9 @@ const styles = StyleSheet.create({
     justifyContent: "flex-start",
   },
   thumbGridWrapperRow: {
-    width: 60,
-    height: 60,
-    borderRadius: 4,
+    width: 80,
+    height: 80,
+    borderRadius: 12,
     padding: 4,
     backgroundColor: "#22223b",
     justifyContent: "center",
@@ -117,9 +117,7 @@ const styles = StyleSheet.create({
     overflow: "hidden",
   },
   thumbnailPlaceholder: {
-    width: 20,
-    height: 20,
-    borderRadius: 3,
+    borderRadius: 8,
     backgroundColor: "#666",
   },
   cardTitle: {

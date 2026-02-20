@@ -1,3 +1,6 @@
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { useNavigation } from "@react-navigation/native";
+import dayjs from "dayjs";
 import React, { useRef, useState } from "react";
 import {
   Animated,
@@ -7,8 +10,11 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import { NativeStackNavigationProp } from "react-native-screens/lib/typescript/native-stack/types";
+import { HomeStackParamList } from "../navigation/HomeStack";
 import type { Music } from "../types/music";
 import MusicCard from "./MusicCard";
+import { usePlayer } from "./PlayerContext";
 
 interface MusicCarouselProps {
   musics: Music[];
@@ -28,6 +34,10 @@ const MusicCarousel: React.FC<MusicCarouselProps> = ({
   const scrollRef = useRef<Animated.ScrollView>(null);
   const [currentIndex, setCurrentIndex] = useState(0);
   const scrollXOffset = useRef(new Animated.Value(0)).current;
+  const { setCurrentMusic, setIsPlaying } = usePlayer();
+
+  const navigation =
+    useNavigation<NativeStackNavigationProp<HomeStackParamList>>();
 
   // Agrupa os itens em páginas de 4
   const pageSize = 4;
@@ -74,6 +84,29 @@ const MusicCarousel: React.FC<MusicCarouselProps> = ({
     }
   };
 
+  async function handlePlayAndCount(music: any) {
+    setCurrentMusic(music);
+    setIsPlaying(true);
+    try {
+      const musicsStr = await AsyncStorage.getItem("musics");
+      let musics = musicsStr ? JSON.parse(musicsStr) : [];
+      const idx = musics.findIndex((m: any) => m.id === music.id);
+      if (idx !== -1) {
+        musics[idx].playCount = (musics[idx].playCount || 0) + 1;
+        musics[idx].lastPlayed = dayjs().toISOString();
+        await AsyncStorage.setItem("musics", JSON.stringify(musics));
+        console.log(
+          `Music '${musics[idx].title}' playCount:`,
+          musics[idx].playCount,
+          "| lastPlayed:",
+          musics[idx].lastPlayed
+        );
+      }
+    } catch (e) {
+      console.log("Erro ao atualizar playCount/lastPlayed:", e);
+    }
+  }
+
   return (
     <View style={styles.sectionWrapper}>
       <View style={styles.headerRow}>
@@ -108,8 +141,19 @@ const MusicCarousel: React.FC<MusicCarouselProps> = ({
               style={[styles.pageContainer, { width: CARD_WIDTH }]}
             >
               {page.map((music, musicIndex) => (
-                <View key={music.id} style={[styles.musicItemContainer]}>
-                  <MusicCard {...music} onPress={() => onPress?.(music)} />
+                <View
+                  key={`${music.id}-${pageIndex}-${musicIndex}`}
+                  style={[styles.musicItemContainer]}
+                >
+                  <MusicCard
+                    {...music}
+                    onPress={async () => {
+                      await handlePlayAndCount(music);
+                      navigation.navigate("MusicDetail", {
+                        ...music,
+                      });
+                    }}
+                  />
                 </View>
               ))}
             </View>

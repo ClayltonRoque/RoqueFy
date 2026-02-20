@@ -42,8 +42,8 @@ const Jukebox: React.FC<JukeboxProps> = ({ musics }) => {
                 justifyContent: "center",
               }}
             >
-              {item.map((music: Music) => (
-                <View style={styles.cardWrapper} key={music.id}>
+              {item.map((music: Music, index: number) => (
+                <View style={styles.cardWrapper} key={`${music.id}-${index}`}>
                   <JukeboxCard music={music} />
                 </View>
               ))}

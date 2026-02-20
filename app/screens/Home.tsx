@@ -2,7 +2,6 @@ import Feather from "@expo/vector-icons/Feather";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
-import type { HomeStackParamList } from "../navigation/HomeStack";
 import dayjs from "dayjs";
 import React, { useState } from "react";
 import {
@@ -17,6 +16,7 @@ import FormModal from "../components/FormModal";
 import Jukebox from "../components/Jukebox";
 import MusicCarousel from "../components/MusicCarousel";
 import { usePlayer } from "../components/PlayerContext";
+import type { HomeStackParamList } from "../navigation/HomeStack";
 import { searchGenius } from "../services/geniusApi";
 import {
   fetchYouTubeData,
@@ -45,11 +45,14 @@ export default function HomeScreen() {
         const allMusics = JSON.parse(saved) as Music[];
         setMusics(allMusics);
         setJukeboxMusics(getRandomMusics(allMusics, 27));
-        setMostPlayedMusics(getMostPlayedMusics(allMusics, 20));
-        setLastPlayedMusics(getLastPlayedMusics(allMusics, 20));
       }
     });
   }, [navigation]);
+
+  React.useEffect(() => {
+    setMostPlayedMusics(getMostPlayedMusics(musics, 20));
+    setLastPlayedMusics(getLastPlayedMusics(musics, 20));
+  }, [musics, mostPlayedMusics.length, lastPlayedMusics.length]);
 
   function getRandomMusics(arr: Music[], n: number): Music[] {
     if (arr.length <= n) return arr;
@@ -58,11 +61,10 @@ export default function HomeScreen() {
   }
 
   function getLastPlayedMusics(arr: Music[], n: number): Music[] {
-    const sorted = [...arr].sort((a, b) => {
-      const aTime = a.lastPlayed ? dayjs(a.lastPlayed).valueOf() : 0;
-      const bTime = b.lastPlayed ? dayjs(b.lastPlayed).valueOf() : 0;
-      return bTime - aTime;
-    });
+    const filtered = arr.filter((m) => m.lastPlayed);
+    const sorted = [...filtered].sort(
+      (a, b) => dayjs(b.lastPlayed).valueOf() - dayjs(a.lastPlayed).valueOf()
+    );
     return sorted.slice(0, n);
   }
 
