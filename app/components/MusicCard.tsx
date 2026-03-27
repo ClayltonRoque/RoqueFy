@@ -1,6 +1,6 @@
+import { Image } from "expo-image";
 import React, { useEffect, useState } from "react";
 import {
-  Image,
   Modal,
   Pressable,
   StyleSheet,
@@ -21,7 +21,7 @@ interface MusicCardProps {
   onDelete?: (link?: string) => void;
 }
 
-export default function MusicCard({
+const MusicCard = React.memo(function MusicCard({
   title: propTitle,
   link,
   thumbnail: propThumbnail,
@@ -87,7 +87,9 @@ export default function MusicCard({
           <Image
             source={{ uri: thumbnail }}
             style={styles.thumbnail}
-            resizeMode="cover"
+            contentFit="cover"
+            cachePolicy="memory-disk"
+            transition={200}
           />
         </View>
       )}
@@ -167,7 +169,7 @@ export default function MusicCard({
       </Modal>
     </View>
   );
-}
+});
 
 const styles = StyleSheet.create({
   menuIcon: {
@@ -213,3 +215,5 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
 });
+
+export default MusicCard;

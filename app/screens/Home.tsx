@@ -3,7 +3,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import dayjs from "dayjs";
-import React, { useState } from "react";
+import React, { useCallback, useMemo, useState } from "react";
 import {
   ActivityIndicator,
   ScrollView,
@@ -31,12 +31,37 @@ export default function HomeScreen() {
   const [musicLink, setMusicLink] = useState("");
   const [musics, setMusics] = useState<Music[]>([]);
   const [jukeboxMusics, setJukeboxMusics] = useState<Music[]>([]);
-  const [mostPlayedMusics, setMostPlayedMusics] = useState<Music[]>([]);
-  const [lastPlayedMusics, setLastPlayedMusics] = useState<Music[]>([]);
   const [loading, setLoading] = useState(false);
 
   const navigation =
     useNavigation<NativeStackNavigationProp<HomeStackParamList>>();
+
+  function getRandomMusics(arr: Music[], n: number): Music[] {
+    if (arr.length <= n) return arr;
+    const shuffled = [...arr].sort(() => 0.5 - Math.random());
+    return shuffled.slice(0, n);
+  }
+
+  const getLastPlayedMusics = useCallback(
+    (arr: Music[], n: number): Music[] => {
+      const filtered = arr.filter((m) => m.lastPlayed);
+      const sorted = [...filtered].sort(
+        (a, b) => dayjs(b.lastPlayed).valueOf() - dayjs(a.lastPlayed).valueOf()
+      );
+      return sorted.slice(0, n);
+    },
+    []
+  );
+
+  const getMostPlayedMusics = useCallback(
+    (arr: Music[], n: number): Music[] => {
+      const sorted = [...arr].sort(
+        (a, b) => (b.playCount || 0) - (a.playCount || 0)
+      );
+      return sorted.slice(0, n);
+    },
+    []
+  );
 
   React.useEffect(() => {
     // Carrega na montagem também
@@ -49,31 +74,17 @@ export default function HomeScreen() {
     });
   }, [navigation]);
 
-  React.useEffect(() => {
-    setMostPlayedMusics(getMostPlayedMusics(musics, 20));
-    setLastPlayedMusics(getLastPlayedMusics(musics, 20));
-  }, [musics, mostPlayedMusics.length, lastPlayedMusics.length]);
+  const mostPlayedMusics = useMemo(
+    () => getMostPlayedMusics(musics, 20),
+    [musics, getMostPlayedMusics]
+  );
 
-  function getRandomMusics(arr: Music[], n: number): Music[] {
-    if (arr.length <= n) return arr;
-    const shuffled = [...arr].sort(() => 0.5 - Math.random());
-    return shuffled.slice(0, n);
-  }
+  const lastPlayedMusics = useMemo(
+    () => getLastPlayedMusics(musics, 20),
+    [musics, getLastPlayedMusics]
+  );
 
-  function getLastPlayedMusics(arr: Music[], n: number): Music[] {
-    const filtered = arr.filter((m) => m.lastPlayed);
-    const sorted = [...filtered].sort(
-      (a, b) => dayjs(b.lastPlayed).valueOf() - dayjs(a.lastPlayed).valueOf()
-    );
-    return sorted.slice(0, n);
-  }
-
-  function getMostPlayedMusics(arr: Music[], n: number): Music[] {
-    const sorted = [...arr].sort(
-      (a, b) => (b.playCount || 0) - (a.playCount || 0)
-    );
-    return sorted.slice(0, n);
-  }
+  const lastAddedMusics = useMemo(() => musics.slice(-20).reverse(), [musics]);
 
   const { currentMusic } = usePlayer();
 
@@ -192,7 +203,7 @@ export default function HomeScreen() {
               />
 
               <MusicCarousel
-                musics={musics.slice(-20).reverse()}
+                musics={lastAddedMusics}
                 title="Ultimas Adicionadas"
                 onPress={(music) => navigation.navigate("MusicDetail", music)}
               />
