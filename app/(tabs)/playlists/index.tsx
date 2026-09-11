@@ -3,23 +3,22 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useRouter } from "expo-router";
 import React, { useState } from "react";
 import {
-  Alert,
-  Modal,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  View,
+    Alert,
+    Modal,
+    Pressable,
+    ScrollView,
+    StyleSheet,
+    Text,
+    TextInput,
+    TouchableOpacity,
+    View,
 } from "react-native";
-import { usePlayer } from "../components/PlayerContext";
-import PlaylistCard from "../components/PlaylistCard";
+import PlaylistCard from "../../components/PlaylistCard";
 import {
-  fetchThumbnailsPlaylist,
-  fetchYouTubePlaylistData,
-} from "../services/youtubeApi";
-import { Music, Playlist } from "../types/music";
+    fetchThumbnailsPlaylist,
+    fetchYouTubePlaylistData,
+} from "../../services/youtubeApi";
+import { Playlist } from "../../types/music";
 
 export default function PlaylistsScreen() {
   const [actionModalVisible, setActionModalVisible] = useState(false);
@@ -90,12 +89,14 @@ export default function PlaylistsScreen() {
       }
 
       const playlistData = await fetchYouTubePlaylistData(playlistLink);
-      const id = playlistData.id;
       const newPlaylist: Playlist = {
-        id: id,
+        id: playlistLink,
         title: playlistTitle,
         items: playlistData.items,
-        createdAt: new Date().toISOString(),
+        addedAt: Date.now(),
+        playCount: 0,
+        lastPlayed: 0,
+        isDownloaded: false,
       };
 
       const updated = [...playlists, newPlaylist];
@@ -116,17 +117,84 @@ export default function PlaylistsScreen() {
   }
 
   return (
-    <View style={styles.container}>
-      <ScrollView>
-        <View style={styles.header}>
-          <Text style={styles.title}>Playlists</Text>
+    <View style={{ flex: 1 }}>
+      <View style={styles.header}>
+        <Text style={styles.title}>Playlists</Text>
+      </View>
+      <View style={styles.container}>
+        {playlists.length === 0 ? (
           <TouchableOpacity
+            style={styles.emptyState}
             onPress={() => setModalVisible(true)}
-            style={styles.addButton}
           >
-            <MaterialIcons name="add" size={28} color="#fff" />
+            <MaterialIcons name="playlist-add" size={56} color="white" />
+            <View style={{ marginTop: 24 }} />
+            <Text style={styles.emptyTitle}>Adicione sua primeira playlist</Text>
+            <Text style={styles.emptySubtitle}>Clique aqui para começar</Text>
           </TouchableOpacity>
-        </View>
+        ) : (
+          <>
+            <ScrollView
+              style={{ width: "100%" }}
+              contentContainerStyle={styles.playlistsContainer}
+            >
+              {playlists.map((playlist, index) => (
+                <View key={playlist.id} style={{ position: "relative" }}>
+                  <PlaylistCard
+                    playlist={playlist}
+                    thumbs={thumbnails[index] || []}
+                    onPress={() => {
+                      router.push({
+                        pathname: "/(tabs)/playlists/[id]",
+                        params: {
+                          id: playlist.id,
+                          title: playlist.title,
+                        },
+                      });
+                    }}
+                  />
+                  <TouchableOpacity
+                    style={styles.playlistMenuButton}
+                    onPress={() => openActionModal(playlist.id)}
+                  >
+                    <MaterialIcons name="more-vert" size={24} color="#fff" />
+                  </TouchableOpacity>
+                </View>
+              ))}
+            </ScrollView>
+            <TouchableOpacity
+              style={styles.fab}
+              onPress={() => setModalVisible(true)}
+              activeOpacity={0.85}
+            >
+              <MaterialIcons name="playlist-add" size={32} color="white" />
+            </TouchableOpacity>
+          </>
+        )}
+
+        <Modal
+          visible={actionModalVisible}
+          transparent
+          animationType="fade"
+          onRequestClose={closeActionModal}
+        >
+          <View style={styles.modalOverlay}>
+            <View style={styles.actionModal}>
+              <TouchableOpacity
+                onPress={() => {
+                  if (selectedPlaylistId) {
+                    handleDeletePlaylist(selectedPlaylistId);
+                  }
+                }}
+              >
+                <Text style={styles.actionText}>Deletar</Text>
+              </TouchableOpacity>
+              <TouchableOpacity onPress={closeActionModal}>
+                <Text style={styles.actionCancel}>Cancelar</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </Modal>
 
         <Modal visible={modalVisible} transparent animationType="slide">
           <View style={styles.modalOverlay}>
@@ -170,78 +238,70 @@ export default function PlaylistsScreen() {
             </View>
           </View>
         </Modal>
-
-        <Modal
-          visible={actionModalVisible}
-          transparent
-          animationType="fade"
-          onRequestClose={closeActionModal}
-        >
-          <View style={styles.modalOverlay}>
-            <View style={styles.actionModal}>
-              <TouchableOpacity
-                onPress={() => {
-                  if (selectedPlaylistId) {
-                    handleDeletePlaylist(selectedPlaylistId);
-                  }
-                }}
-              >
-                <Text style={styles.actionText}>Deletar</Text>
-              </TouchableOpacity>
-              <TouchableOpacity onPress={closeActionModal}>
-                <Text style={styles.actionCancel}>Cancelar</Text>
-              </TouchableOpacity>
-            </View>
-          </View>
-        </Modal>
-
-        <View style={styles.playlistsContainer}>
-          {playlists.map((playlist, index) => (
-            <PlaylistCard
-              key={playlist.id}
-              playlist={playlist}
-              thumbnails={thumbnails[index] || []}
-              onPress={() => {
-                router.push({
-                  pathname: "/playlists/[id]",
-                  params: {
-                    id: playlist.id,
-                    title: playlist.title,
-                  },
-                });
-              }}
-              onLongPress={() => openActionModal(playlist.id)}
-            />
-          ))}
-        </View>
-      </ScrollView>
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: "#000",
-  },
   header: {
-    flexDirection: "row",
-    justifyContent: "space-between",
+    width: "100%",
+    height: "15%",
+    backgroundColor: "#1c1c1eff",
+    justifyContent: "flex-end",
     alignItems: "center",
-    padding: 20,
   },
   title: {
-    fontSize: 28,
+    fontSize: 24,
     fontWeight: "bold",
     color: "#fff",
+    marginBottom: 16,
   },
-  addButton: {
-    backgroundColor: "#9969dbff",
-    padding: 10,
-    borderRadius: 8,
+  container: {
+    flex: 1,
+    backgroundColor: "#22223b",
+    paddingVertical: "15%",
+    paddingHorizontal: "5%",
+    alignItems: "center",
+    width: "100%",
+  },
+  emptyState: {
+    flex: 1,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  emptyTitle: {
+    color: "#fff",
+    fontSize: 20,
+  },
+  emptySubtitle: {
+    color: "#fff",
+    opacity: 0.4,
   },
   playlistsContainer: {
-    padding: 16,
+    paddingBottom: 120,
+  },
+  playlistMenuButton: {
+    position: "absolute",
+    top: 8,
+    right: 8,
+    zIndex: 2,
+  },
+  fab: {
+    position: "absolute",
+    right: 24,
+    bottom: 24,
+    backgroundColor: "#1c1c1e",
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    alignItems: "center",
+    justifyContent: "center",
+    elevation: 4,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.2,
+    shadowRadius: 4,
   },
   modalOverlay: {
     flex: 1,

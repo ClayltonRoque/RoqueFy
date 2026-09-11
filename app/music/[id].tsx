@@ -2,44 +2,36 @@ import { Feather } from "@expo/vector-icons";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import React, { useCallback, useEffect, useState } from "react";
 import {
-  Alert,
-  Linking,
-  Modal,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  View,
+    Alert,
+    Linking,
+    Modal,
+    Pressable,
+    ScrollView,
+    StyleSheet,
+    Text,
+    TextInput,
+    TouchableOpacity,
+    View,
 } from "react-native";
 import YoutubePlayer from "react-native-youtube-iframe";
-import { usePlayer } from "../components/PlayerContext";
-import CustomModal from "../components/CustomModal";
 import { searchGenius } from "../services/geniusApi";
 import { getYouTubeId } from "../services/youtubeApi";
 import { baixarArquivo, fetchDownloadUrl } from "../services/ytdlpApi";
-import type { LyricsSet, Music } from "../types/music";
+import type { LyricsSet } from "../types/music";
 
 const LYRICS_NOT_FOUND_MESSAGE = "Letra não encontrada.";
 
-interface MusicDetailParams {
-  id: string;
-  title: string;
-  link: string;
-  author?: string;
-  thumbnail?: string;
-  viewCount?: string;
-  likeCount?: string;
-  commentCount?: string;
-}
-
 export default function MusicDetailScreen() {
-  const params = useLocalSearchParams<MusicDetailParams>();
+  const params = useLocalSearchParams();
   const router = useRouter();
-  const { setCurrentMusic } = usePlayer();
 
-  const { title, author, link } = params;
+  const title = String(params.title || "");
+  const author = String(params.author || "");
+  const link = String(params.link || "");
+  const thumbnail = String(params.thumbnail || "");
+  const viewCount = String(params.viewCount || "");
+  const likeCount = String(params.likeCount || "");
+  const commentCount = String(params.commentCount || "");
   const [lyrics, setLyrics] = useState<Partial<LyricsSet>>({});
   const [lyricsTitle, setLyricsTitle] = useState(title || "");
   const [lyricsAuthor, setLyricsAuthor] = useState(author || "");
@@ -58,13 +50,13 @@ export default function MusicDetailScreen() {
       if (!normalizedTitle || !normalizedAuthor) return;
 
       setLyricsLoading(true);
+      setLyricsTitle(normalizedTitle);
+      setLyricsAuthor(normalizedAuthor);
       try {
         const foundLyrics = await searchGenius(normalizedTitle, normalizedAuthor);
 
         if (foundLyrics.native) {
           setLyrics(foundLyrics);
-          setLyricsTitle(normalizedTitle);
-          setLyricsAuthor(normalizedAuthor);
           setActiveLyrics("native");
           setLyricsSearchModalVisible(false);
         } else {
@@ -84,7 +76,7 @@ export default function MusicDetailScreen() {
     if (!lyrics.native && title && author) {
       fetchLyrics(title, author);
     }
-  }, []);
+  }, [author, fetchLyrics, lyrics.native, title]);
 
   const [playerError, setPlayerError] = useState(false);
   const [videoId, setVideoId] = useState<string | null>(null);
@@ -195,7 +187,7 @@ export default function MusicDetailScreen() {
                   textAlign: "center",
                 }}
               >
-                {title}
+                {lyricsTitle}
               </Text>
               <Text
                 style={{
@@ -230,16 +222,16 @@ export default function MusicDetailScreen() {
               <Text style={styles.label}>Título: {title}</Text>
               <Text style={styles.label}>Autor: {author}</Text>
               <Text style={styles.label}>
-                Visualizações: {formatNumber(params.viewCount)}
+                Visualizações: {formatNumber(viewCount)}
               </Text>
               <Text style={styles.label}>
-                Curtidas: {formatNumber(params.likeCount)}
+                Curtidas: {formatNumber(likeCount)}
               </Text>
               <Text style={styles.label}>
-                Comentários: {formatNumber(params.commentCount)}
+                Comentários: {formatNumber(commentCount)}
               </Text>
 
-              {params.thumbnail && (
+              {thumbnail && (
                 <>
                   <Text style={styles.label}>Link do thumbnail:</Text>
                   <Text
@@ -247,9 +239,9 @@ export default function MusicDetailScreen() {
                       styles.value,
                       { color: "#4f8cff", textDecorationLine: "underline" },
                     ]}
-                    onPress={() => Linking.openURL(params.thumbnail!)}
+                    onPress={() => Linking.openURL(thumbnail)}
                   >
-                    {params.thumbnail}
+                    {thumbnail}
                   </Text>
                 </>
               )}
@@ -330,22 +322,28 @@ export default function MusicDetailScreen() {
           onPress={closeMenu}
         >
           <View style={styles.menu}>
-            {Object.keys(lyrics).map((key) => (
-              <TouchableOpacity
-                key={key}
-                onPress={() => changeLyrics(key as keyof LyricsSet)}
-                style={styles.menuItem}
-              >
-                <Text
-                  style={[
-                    styles.menuItemText,
-                    activeLyrics === key && { color: "#9969dbff" },
-                  ]}
+            {(Object.keys(lyrics) as (keyof LyricsSet)[])
+              .filter(
+                (key) =>
+                  lyrics[key] &&
+                  lyrics[key] !== LYRICS_NOT_FOUND_MESSAGE
+              )
+              .map((key) => (
+                <TouchableOpacity
+                  key={key}
+                  onPress={() => changeLyrics(key)}
+                  style={styles.menuItem}
                 >
-                  {key.charAt(0).toUpperCase() + key.slice(1)}
-                </Text>
-              </TouchableOpacity>
-            ))}
+                  <Text
+                    style={[
+                      styles.menuItemText,
+                      activeLyrics === key && { color: "#9969dbff" },
+                    ]}
+                  >
+                    {key.charAt(0).toUpperCase() + key.slice(1)}
+                  </Text>
+                </TouchableOpacity>
+              ))}
           </View>
         </Pressable>
       </Modal>

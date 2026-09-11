@@ -1,18 +1,20 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import dayjs from "dayjs";
+import { useRouter } from "expo-router";
 import React from "react";
 import { ScrollView } from "react-native";
+import { musicToRouteParams } from "../services/musicNavigation";
+import type { Music } from "../types/music";
 import MusicCard from "./MusicCard";
 import { usePlayer } from "./PlayerContext";
 
 export default function MusicList({
   musics,
-  navigation,
 }: {
-  musics: any[];
-  navigation: any;
+  musics: Music[];
 }) {
   const [musicList, setMusicList] = React.useState(musics);
+  const router = useRouter();
 
   React.useEffect(() => {
     setMusicList(musics);
@@ -56,8 +58,9 @@ export default function MusicList({
           author={music.author}
           onPress={async () => {
             await handlePlayAndCount(music);
-            navigation.navigate("MusicDetail", {
-              ...music,
+            router.push({
+              pathname: "/music/[id]",
+              params: musicToRouteParams(music),
             });
           }}
           onDelete={handleDelete}

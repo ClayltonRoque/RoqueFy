@@ -1,5 +1,5 @@
 import React from "react";
-import { Dimensions, StyleSheet, Text, View } from "react-native";
+import { Dimensions, StyleSheet, Text, View, ViewStyle } from "react-native";
 import { useSharedValue } from "react-native-reanimated";
 import Carousel, { Pagination } from "react-native-reanimated-carousel";
 import { Music } from "../types/music";
@@ -7,12 +7,13 @@ import JukeboxCard from "./JukeboxCard";
 
 interface JukeboxProps {
   musics: Music[];
+  style?: ViewStyle;
 }
 
 const PAGE_SIZE = 9;
 const { width } = Dimensions.get("window");
 
-const Jukebox: React.FC<JukeboxProps> = ({ musics }) => {
+const Jukebox: React.FC<JukeboxProps> = ({ musics, style }) => {
   // Divide as músicas em páginas de 9
   const totalPages = Math.ceil(musics.length / PAGE_SIZE);
   const pages = Array.from({ length: totalPages }, (_, i) =>
@@ -21,7 +22,7 @@ const Jukebox: React.FC<JukeboxProps> = ({ musics }) => {
   const progress = useSharedValue(0);
 
   return (
-    <View>
+    <View style={style}>
       <Text style={styles.title}>JukeBox</Text>
       <View style={styles.section}>
         <Carousel

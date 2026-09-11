@@ -1,24 +1,25 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { useRouter } from "expo-router";
 import dayjs from "dayjs";
 import Constants from "expo-constants";
+import { useRouter } from "expo-router";
 import React, { useEffect, useRef, useState } from "react";
 import {
-  FlatList,
-  Image,
-  StyleSheet,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  View,
+    FlatList,
+    Image,
+    StyleSheet,
+    Text,
+    TextInput,
+    TouchableOpacity,
+    View,
 } from "react-native";
+import { searchGenius } from "../services/geniusApi";
+import { musicToRouteParams } from "../services/musicNavigation";
 import {
-  fetchYouTubeData,
-  sanitizeYouTubeAuthor,
-  sanitizeYouTubeTitle,
-} from "./services/youtubeApi";
-import { searchGenius } from "./services/geniusApi";
-import { Music } from "./types/music";
+    fetchYouTubeData,
+    sanitizeYouTubeAuthor,
+    sanitizeYouTubeTitle,
+} from "../services/youtubeApi";
+import { Music } from "../types/music";
 
 type YouTubeItem = {
   id: string;
@@ -203,12 +204,13 @@ export default function SearchScreen() {
         link: `https://www.youtube.com/watch?v=${item.id}`,
         author: author,
         title: title,
-        likeCount: item.statistics?.likeCount,
-        viewCount: item.statistics?.viewCount,
-        commentCount: item.statistics?.commentCount,
+        likeCount: item.statistics?.likeCount ?? 0,
+        viewCount: item.statistics?.viewCount ?? 0,
+        commentCount: item.statistics?.commentCount ?? 0,
         thumbnail:
           item.snippet.thumbnails?.maxres?.url ||
-          item.snippet.thumbnails?.default?.url,
+          item.snippet.thumbnails?.default?.url ||
+          "",
         lyrics: lyrics,
         addedAt: dayjs().toISOString(),
         playlists: [],
@@ -223,13 +225,7 @@ export default function SearchScreen() {
 
       router.push({
         pathname: "/music/[id]",
-        params: {
-          id: newMusic.id,
-          title: newMusic.title,
-          link: newMusic.link,
-          thumbnail: newMusic.thumbnail,
-          author: newMusic.author,
-        },
+        params: musicToRouteParams(newMusic),
       });
     } catch (error) {
       alert("Erro ao adicionar música: " + (error as Error).message);

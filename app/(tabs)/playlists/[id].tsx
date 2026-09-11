@@ -1,89 +1,90 @@
 import Feather from "@expo/vector-icons/Feather";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { RouteProp, useNavigation, useRoute } from "@react-navigation/native";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import React, { useState } from "react";
 import {
-  ScrollView,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View,
+    ScrollView,
+    StyleSheet,
+    Text,
+    TouchableOpacity,
+    View,
 } from "react-native";
-import FormModal from "../components/FormModal";
-import MusicList from "../components/MusicList";
-import { sharedStyles } from "../styles/shared";
-import type { Music } from "../types/music";
-
-type PlaylistStackParamList = {
-  params: {
-    id: string;
-    title: string;
-    items: Music[];
-  };
-};
+import FormModal from "../../components/FormModal";
+import MusicList from "../../components/MusicList";
+import { sharedStyles } from "../../styles/shared";
+import type { Music } from "../../types/music";
 
 export default function PlaylistDetailScreen() {
-  const navigation = useNavigation();
-  const route = useRoute<RouteProp<PlaylistStackParamList, "params">>();
+  const params = useLocalSearchParams<{ id: string; title: string }>();
+  const router = useRouter();
   const [modalVisible, setModalVisible] = useState(false);
   const [musicLink, setMusicLink] = useState("");
-  const [lyrics, setLyrics] = useState("");
   const [loading, setLoading] = useState(false);
   const [musics, setMusics] = useState<Music[]>([]);
 
-  const title = route.params.title || "Playlist";
+  const title = params.title || "Playlist";
+  const playlistId = params.id || "";
 
   React.useEffect(() => {
-    AsyncStorage.getItem("playlist_" + route.params.id).then(async (saved) => {
-      // if (saved) {
-      //   setMusics(JSON.parse(saved));
-      //   return;
-      // }
-
-      if (route.params.items.length) {
-        for (const item of route.params.items) {
-          setMusics((prevMusics) => [...prevMusics, item]);
-
-          await AsyncStorage.setItem(
-            "playlist_" + route.params.id,
-            JSON.stringify([...musics, item])
-          );
+    if (playlistId) {
+      AsyncStorage.getItem("playlist_" + playlistId).then((saved) => {
+        if (saved) {
+          setMusics(JSON.parse(saved));
         }
-      }
-    });
-  }, [route.params.id, route.params.items]);
+      });
+    }
+  }, [playlistId]);
 
   async function handleSave() {
     setLoading(true);
-
-    const newMusics = [
-      ...musics,
-      {
+    try {
+      const newMusic: Music = {
+        id: String(Date.now()),
         link: musicLink,
-        lyrics,
-      },
-    ];
+        author: "",
+        title: musicLink,
+        likeCount: 0,
+        viewCount: 0,
+        commentCount: 0,
+        thumbnail: "",
+        playlists: [{ id: playlistId, title: String(title) }],
+        playCount: 0,
+        lastPlayed: "",
+        addedAt: new Date().toISOString(),
+        isDownloaded: false,
+      };
 
-    setMusics(newMusics);
+      const newMusics = [
+        ...musics,
+        newMusic,
+      ];
 
-    await AsyncStorage.setItem(
-      "playlist_" + route.params.id,
-      JSON.stringify(newMusics)
-    );
+      setMusics(newMusics);
 
-    setModalVisible(false);
-    setMusicLink("");
-    setLyrics("");
-    setLoading(false);
+      await AsyncStorage.setItem(
+        "playlist_" + playlistId,
+        JSON.stringify(newMusics)
+      );
+
+      setModalVisible(false);
+      setMusicLink("");
+    } catch (error) {
+      alert("Erro ao adicionar música: " + (error as Error).message);
+    } finally {
+      setLoading(false);
+    }
   }
 
   return (
     <View style={styles.container}>
-      <ScrollView style={{ flex: 1, width: "100%" }}>
+      <ScrollView
+        style={{ flex: 1, width: "100%" }}
+        contentContainerStyle={{ paddingBottom: 120 }}
+      >
         <TouchableOpacity
           style={styles.backButton}
-          onPress={() => navigation.goBack()}
+          onPress={() => router.back()}
         >
           <MaterialIcons name="arrow-back" size={28} color="#fff" />
         </TouchableOpacity>
@@ -105,7 +106,7 @@ export default function PlaylistDetailScreen() {
             </Text>
           </TouchableOpacity>
         ) : (
-          <MusicList musics={musics} navigation={navigation} />
+          <MusicList musics={musics} />
         )}
         <FormModal
           visible={modalVisible}
@@ -121,17 +122,16 @@ export default function PlaylistDetailScreen() {
           }}
           onSave={handleSave}
           loading={loading}
-          disableSave={!musicLink}
-        ></FormModal>
-
-        <TouchableOpacity
-          style={styles.fab}
-          onPress={() => setModalVisible(true)}
-          activeOpacity={0.85}
-        >
-          <MaterialIcons name="add" size={28} color="#fff" />
-        </TouchableOpacity>
+          disableSave={!musicLink || loading}
+        />
       </ScrollView>
+      <TouchableOpacity
+        style={styles.fab}
+        onPress={() => setModalVisible(true)}
+        activeOpacity={0.85}
+      >
+        <MaterialIcons name="add" size={28} color="#fff" />
+      </TouchableOpacity>
     </View>
   );
 }
@@ -149,23 +149,22 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   header: {
-    alignItems: "center",
     marginBottom: 24,
   },
   fab: {
     position: "absolute",
-    right: 24,
-    bottom: 24,
-    backgroundColor: "#1c1c1e",
+    bottom: 20,
+    right: 20,
     width: 56,
     height: 56,
     borderRadius: 28,
-    alignItems: "center",
+    backgroundColor: "#9969dbff",
     justifyContent: "center",
-    elevation: 4,
+    alignItems: "center",
+    elevation: 5,
     shadowColor: "#000",
     shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.2,
+    shadowOpacity: 0.3,
     shadowRadius: 4,
   },
 });

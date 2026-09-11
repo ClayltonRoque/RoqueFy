@@ -1,11 +1,10 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { useNavigation } from "@react-navigation/native";
-import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import dayjs from "dayjs";
 import { Image } from "expo-image";
+import { useRouter } from "expo-router";
 import React from "react";
 import { StyleSheet, Text, TouchableOpacity } from "react-native";
-import type { HomeStackParamList } from "../navigation/HomeStack";
+import { musicToRouteParams } from "../services/musicNavigation";
 import { Music } from "../types/music";
 import { usePlayer } from "./PlayerContext";
 
@@ -16,8 +15,7 @@ interface JukeboxCardProps {
 
 const JukeboxCard: React.FC<JukeboxCardProps> = React.memo(
   function JukeboxCard({ music, onLongPress }) {
-    const navigation =
-      useNavigation<NativeStackNavigationProp<HomeStackParamList>>();
+    const router = useRouter();
     const { setCurrentMusic, setIsPlaying } = usePlayer();
 
     async function handlePlayAndCount(music: any) {
@@ -50,8 +48,9 @@ const JukeboxCard: React.FC<JukeboxCardProps> = React.memo(
         activeOpacity={0.8}
         onPress={async () => {
           await handlePlayAndCount(music);
-          navigation.navigate("MusicDetail", {
-            ...music,
+          router.push({
+            pathname: "/music/[id]",
+            params: musicToRouteParams(music),
           });
         }}
       >

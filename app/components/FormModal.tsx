@@ -6,8 +6,8 @@ import CustomModal from "./CustomModal";
 interface FormModalProps {
   visible: boolean;
   onClose: () => void;
-  title: string;
-  inputProps: React.ComponentProps<typeof TextInput>;
+  title?: string;
+  inputProps?: React.ComponentProps<typeof TextInput>;
   children?: React.ReactNode;
   onSave: () => void;
   onCancel?: () => void;
@@ -32,10 +32,12 @@ export default function FormModal({
 }: FormModalProps) {
   return (
     <CustomModal visible={visible} onClose={onClose} title={title}>
-      <TextInput
-        {...inputProps}
-        style={[sharedStyles.input, inputProps.style]}
-      />
+      {inputProps && (
+        <TextInput
+          {...inputProps}
+          style={[sharedStyles.input, inputProps.style]}
+        />
+      )}
       {children}
       <View
         style={{

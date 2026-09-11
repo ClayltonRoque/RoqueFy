@@ -6,16 +6,19 @@ interface PlaylistCardProps {
   playlist: Playlist;
   thumbs: string[];
   onPress: () => void;
+  onLongPress?: () => void;
 }
 
 const PlaylistCard: React.FC<PlaylistCardProps> = ({
   playlist,
   thumbs,
   onPress,
+  onLongPress,
 }) => (
   <TouchableOpacity
     style={styles.cardRow}
     onPress={onPress}
+    onLongPress={onLongPress}
     activeOpacity={0.8}
   >
     <View style={styles.thumbGridWrapperRow}>

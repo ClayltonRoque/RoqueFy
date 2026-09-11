@@ -1,6 +1,6 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { useNavigation } from "@react-navigation/native";
 import dayjs from "dayjs";
+import { useRouter } from "expo-router";
 import React, { useCallback, useMemo, useRef } from "react";
 import {
   Dimensions,
@@ -10,8 +10,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
-import { NativeStackNavigationProp } from "react-native-screens/lib/typescript/native-stack/types";
-import { HomeStackParamList } from "../navigation/HomeStack";
+import { musicToRouteParams } from "../services/musicNavigation";
 import type { Music } from "../types/music";
 import MusicCard from "./MusicCard";
 import { usePlayer } from "./PlayerContext";
@@ -36,9 +35,8 @@ const MusicCarousel: React.FC<MusicCarouselProps> = ({
   onPlayAll,
 }) => {
   const flatListRef = useRef<FlatList>(null);
+  const router = useRouter();
   const { setCurrentMusic, setIsPlaying } = usePlayer();
-  const navigation =
-    useNavigation<NativeStackNavigationProp<HomeStackParamList>>();
 
   // Agrupa os itens em páginas de 4
   const pages = useMemo(
@@ -78,13 +76,21 @@ const MusicCarousel: React.FC<MusicCarouselProps> = ({
             {...music}
             onPress={async () => {
               await handlePlayAndCount(music);
-              navigation.navigate("MusicDetail", { ...music });
+              if (onPress) {
+                onPress(music);
+                return;
+              }
+
+              router.push({
+                pathname: "/music/[id]",
+                params: musicToRouteParams(music),
+              });
             }}
           />
         ))}
       </View>
     ),
-    [handlePlayAndCount, navigation]
+    [handlePlayAndCount, onPress, router]
   );
 
   const keyExtractor = useCallback(
