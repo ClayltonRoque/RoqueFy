@@ -5,7 +5,6 @@ import { useEffect } from "react";
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import '../../global.css';
 
-
 SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {

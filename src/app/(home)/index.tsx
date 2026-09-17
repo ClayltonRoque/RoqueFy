@@ -9,7 +9,7 @@ export default function App() {
     <View className='flex-1 bg-[#2a2a40]'>
       <Header />
       <View className='flex-1 justify-center items-center'>
-        <Text className='text-6xl text-white font-extrabold'>My app</Text>
+        <Text className='text-6xl text-white font-inter-bold'>My <Text className="text-primary">app</Text></Text>
         <MaterialDesignIcons name="music" size={60} color="#fff" />
       </View>
     </View>
