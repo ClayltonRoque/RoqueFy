@@ -1,0 +1,36 @@
+import { useFonts } from 'expo-font';
+import { Stack } from "expo-router";
+import * as SplashScreen from 'expo-splash-screen';
+import { useEffect } from "react";
+import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
+import '../../global.css';
+
+
+SplashScreen.preventAutoHideAsync();
+
+export default function RootLayout() {
+  const [loaded, error] = useFonts({
+    'Inter-Bold': require('../shared/assets/fonts/Inter-Bold.ttf'),
+    'Inter-Medium': require('../shared/assets/fonts/Inter-Medium.ttf'),
+    'Inter-Light': require('../shared/assets/fonts/Inter-Light.ttf'),
+  });
+
+  useEffect(() => {
+    if (loaded || error) {
+      SplashScreen.hideAsync();
+    }
+  }, [loaded, error])
+
+  if (!loaded && !error) {
+    return null;
+  }
+
+  return (
+    <SafeAreaProvider style={{ backgroundColor: '#2a2a40' }} >
+      <SafeAreaView style={{ flex: 1 }}>
+        <Stack screenOptions={{ headerShown: false }} />
+      </SafeAreaView>
+    </SafeAreaProvider>
+  );
+}
+
