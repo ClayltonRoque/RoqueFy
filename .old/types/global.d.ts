@@ -14,9 +14,7 @@ export type Music = {
   addedAt: string;
   isDownloaded: boolean;
 };
-
-// mais escutadas, mais recentes, 
-
+ 
 export type LyricsSet = {
   romanized: string;
   english: string;
@@ -34,3 +32,10 @@ export type Playlist = {
   addedAt: number;
   isDownloaded: boolean;
 };
+
+
+
+
+
+
+

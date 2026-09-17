@@ -2,22 +2,22 @@ import { Feather } from "@expo/vector-icons";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import React, { useCallback, useEffect, useState } from "react";
 import {
-    Alert,
-    Linking,
-    Modal,
-    Pressable,
-    ScrollView,
-    StyleSheet,
-    Text,
-    TextInput,
-    TouchableOpacity,
-    View,
+  Alert,
+  Linking,
+  Modal,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
 } from "react-native";
 import YoutubePlayer from "react-native-youtube-iframe";
+import type { LyricsSet } from "../../types/music";
 import { searchGenius } from "../services/geniusApi";
 import { getYouTubeId } from "../services/youtubeApi";
 import { baixarArquivo, fetchDownloadUrl } from "../services/ytdlpApi";
-import type { LyricsSet } from "../types/music";
 
 const LYRICS_NOT_FOUND_MESSAGE = "Letra não encontrada.";
 

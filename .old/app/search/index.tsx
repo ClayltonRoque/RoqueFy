@@ -4,22 +4,22 @@ import Constants from "expo-constants";
 import { useRouter } from "expo-router";
 import React, { useEffect, useRef, useState } from "react";
 import {
-    FlatList,
-    Image,
-    StyleSheet,
-    Text,
-    TextInput,
-    TouchableOpacity,
-    View,
+  FlatList,
+  Image,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
 } from "react-native";
+import { Music } from "../../types/music";
 import { searchGenius } from "../services/geniusApi";
 import { musicToRouteParams } from "../services/musicNavigation";
 import {
-    fetchYouTubeData,
-    sanitizeYouTubeAuthor,
-    sanitizeYouTubeTitle,
+  fetchYouTubeData,
+  sanitizeYouTubeAuthor,
+  sanitizeYouTubeTitle,
 } from "../services/youtubeApi";
-import { Music } from "../types/music";
 
 type YouTubeItem = {
   id: string;

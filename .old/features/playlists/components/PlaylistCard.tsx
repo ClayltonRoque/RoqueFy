@@ -1,6 +1,6 @@
 import React from "react";
 import { Image, StyleSheet, Text, TouchableOpacity, View } from "react-native";
-import { Playlist } from "../types/music";
+import { Playlist } from "../../types/music";
 
 interface PlaylistCardProps {
   playlist: Playlist;
@@ -56,9 +56,8 @@ const PlaylistCard: React.FC<PlaylistCardProps> = ({
       <Text style={styles.cardSubtitle}>
         {playlist.items.length === 0
           ? "nenhum item encontrado"
-          : `${playlist.items.length} item${
-              playlist.items.length > 1 ? "s" : ""
-            }`}
+          : `${playlist.items.length} item${playlist.items.length > 1 ? "s" : ""
+          }`}
       </Text>
     </View>
   </TouchableOpacity>

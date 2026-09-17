@@ -4,13 +4,14 @@ import dayjs from "dayjs";
 import { useRouter } from "expo-router";
 import React, { useCallback, useMemo, useState } from "react";
 import {
-    ActivityIndicator,
-    ScrollView,
-    StyleSheet,
-    Text,
-    TouchableOpacity,
-    View
+  ActivityIndicator,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View
 } from "react-native";
+import type { Music } from "../../types/music";
 import FormModal from "../components/FormModal";
 import Jukebox from "../components/Jukebox";
 import MusicCarousel from "../components/MusicCarousel";
@@ -18,12 +19,11 @@ import { usePlayer } from "../components/PlayerContext";
 import { searchGenius } from "../services/geniusApi";
 import { musicToRouteParams } from "../services/musicNavigation";
 import {
-    fetchYouTubeData,
-    sanitizeYouTubeAuthor,
-    sanitizeYouTubeTitle,
+  fetchYouTubeData,
+  sanitizeYouTubeAuthor,
+  sanitizeYouTubeTitle,
 } from "../services/youtubeApi";
 import { sharedStyles } from "../styles/shared";
-import type { Music } from "../types/music";
 
 export default function HomeScreen() {
   const [modalVisible, setModalVisible] = useState(false);

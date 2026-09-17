@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState } from "react";
-import type { Music } from "../types/music";
+import type { Music } from "../../types/music";
 
 interface PlayerContextProps {
   currentMusic: Music | null;

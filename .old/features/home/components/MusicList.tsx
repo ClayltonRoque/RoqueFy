@@ -3,8 +3,8 @@ import dayjs from "dayjs";
 import { useRouter } from "expo-router";
 import React from "react";
 import { ScrollView } from "react-native";
+import type { Music } from "../../types/music";
 import { musicToRouteParams } from "../services/musicNavigation";
-import type { Music } from "../types/music";
 import MusicCard from "./MusicCard";
 import { usePlayer } from "./PlayerContext";
 

@@ -2,7 +2,7 @@ import React from "react";
 import { Dimensions, StyleSheet, Text, View, ViewStyle } from "react-native";
 import { useSharedValue } from "react-native-reanimated";
 import Carousel, { Pagination } from "react-native-reanimated-carousel";
-import { Music } from "../types/music";
+import { Music } from "../../types/music";
 import JukeboxCard from "./JukeboxCard";
 
 interface JukeboxProps {

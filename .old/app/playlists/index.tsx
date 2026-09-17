@@ -3,22 +3,22 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useRouter } from "expo-router";
 import React, { useState } from "react";
 import {
-    Alert,
-    Modal,
-    Pressable,
-    ScrollView,
-    StyleSheet,
-    Text,
-    TextInput,
-    TouchableOpacity,
-    View,
+  Alert,
+  Modal,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
 } from "react-native";
+import { Playlist } from "../../../types/music";
 import PlaylistCard from "../../components/PlaylistCard";
 import {
-    fetchThumbnailsPlaylist,
-    fetchYouTubePlaylistData,
+  fetchThumbnailsPlaylist,
+  fetchYouTubePlaylistData,
 } from "../../services/youtubeApi";
-import { Playlist } from "../../types/music";
 
 export default function PlaylistsScreen() {
   const [actionModalVisible, setActionModalVisible] = useState(false);

@@ -4,8 +4,8 @@ import { Image } from "expo-image";
 import { useRouter } from "expo-router";
 import React from "react";
 import { StyleSheet, Text, TouchableOpacity } from "react-native";
+import { Music } from "../../types/music";
 import { musicToRouteParams } from "../services/musicNavigation";
-import { Music } from "../types/music";
 import { usePlayer } from "./PlayerContext";
 
 interface JukeboxCardProps {

@@ -4,16 +4,16 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import React, { useState } from "react";
 import {
-    ScrollView,
-    StyleSheet,
-    Text,
-    TouchableOpacity,
-    View,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
 } from "react-native";
+import type { Music } from "../../../types/music";
 import FormModal from "../../components/FormModal";
 import MusicList from "../../components/MusicList";
 import { sharedStyles } from "../../styles/shared";
-import type { Music } from "../../types/music";
 
 export default function PlaylistDetailScreen() {
   const params = useLocalSearchParams<{ id: string; title: string }>();
