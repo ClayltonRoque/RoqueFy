@@ -4,6 +4,7 @@
 @import "tailwindcss/utilities.css";
 @import "nativewind/theme";
 
+
 @theme {
     --font-inter: "Inter-Medium";
     --font-inter-bold: "Inter-Bold";

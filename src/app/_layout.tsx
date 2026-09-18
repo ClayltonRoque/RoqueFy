@@ -1,3 +1,4 @@
+import { DarkTheme } from "@/src/shared/themes/DarkTheme";
 import { useFonts } from 'expo-font';
 import { Stack } from "expo-router";
 import * as SplashScreen from 'expo-splash-screen';
@@ -25,7 +26,7 @@ export default function RootLayout() {
   }
 
   return (
-    <SafeAreaProvider style={{ backgroundColor: '#2a2a40' }} >
+    <SafeAreaProvider style={{ backgroundColor: DarkTheme.colors.surfaceLight }} >
       <SafeAreaView style={{ flex: 1 }}>
         <Stack screenOptions={{ headerShown: false }} />
       </SafeAreaView>
