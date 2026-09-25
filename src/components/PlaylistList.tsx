@@ -1,0 +1,66 @@
+import MaterialIcons from "@expo/vector-icons/MaterialIcons";
+import React from "react";
+import {
+    FlatList,
+    StyleSheet,
+    TouchableOpacity,
+    View,
+} from "react-native";
+import { Playlist } from "../types/main";
+import PlaylistCard from "./PlaylistCard";
+
+interface PlaylistListProps {
+    playlists: Playlist[];
+    thumbnails: string[][];
+    onPlaylistPress: (playlist: Playlist) => void;
+    onMenuPress: (playlistId: string) => void;
+}
+
+export default function PlaylistList({
+    playlists,
+    thumbnails,
+    onPlaylistPress,
+    onMenuPress,
+}: PlaylistListProps) {
+    return (
+        <FlatList
+            data={playlists}
+            keyExtractor={(playlist) => playlist.id}
+            renderItem={({ item: playlist, index }) => (
+                <View style={styles.item}>
+                    <PlaylistCard
+                        playlist={playlist}
+                        thumbs={thumbnails[index] || []}
+                        onPress={() => onPlaylistPress(playlist)}
+                    />
+                    <TouchableOpacity
+                        style={styles.menuButton}
+                        onPress={() => onMenuPress(playlist.id)}
+                    >
+                        <MaterialIcons name="more-vert" size={24} color="#fff" />
+                    </TouchableOpacity>
+                </View>
+            )}
+            style={styles.list}
+            contentContainerStyle={styles.content}
+        />
+    );
+}
+
+const styles = StyleSheet.create({
+    list: {
+        width: "100%",
+    },
+    content: {
+        paddingBottom: 120,
+    },
+    item: {
+        position: "relative",
+    },
+    menuButton: {
+        position: "absolute",
+        top: 8,
+        right: 8,
+        zIndex: 2,
+    },
+});
