@@ -8,10 +8,11 @@ import PlaylistModal, {
 } from "@/src/shared/components/PlaylistModal";
 import { Playlist } from "@/src/types/main";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
-// import AsyncStorage from "@react-native-async-storage/async-storage";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useRouter } from "expo-router";
 import React, { useState } from "react";
 import {
+    Alert,
     StyleSheet,
     Text,
     TouchableOpacity,
@@ -38,43 +39,73 @@ export default function PlaylistsScreen() {
         setSelectedPlaylistId(null);
     }
 
+    async function savePlaylists(updated: Playlist[]) {
+        await AsyncStorage.setItem("playlists", JSON.stringify(updated));
+        setPlaylists(updated);
+        await setPlaylistThumbnails(updated);
+    }
+
     async function handleDeletePlaylist(playlistId: string) {
-        const filtered = playlists.filter((p) => p.id !== playlistId);
-        setPlaylists(filtered);
-        // await AsyncStorage.setItem("playlists", JSON.stringify(filtered));
-        closeActionModal();
+        try {
+            const filtered = playlists.filter((playlist) => playlist.id !== playlistId);
+            await savePlaylists(filtered);
+            closeActionModal();
+        } catch (error) {
+            Alert.alert("Erro", (error as Error).message || "Não foi possível excluir a playlist");
+        }
     }
 
     async function setPlaylistThumbnails(playlistsArr: Playlist[]) {
-        const thumbsArr: string[][] = [];
-        for (const playlist of playlistsArr) {
-            if (playlist.items.length) {
-                const data = await fetchThumbnailsPlaylist(playlist.items);
-                thumbsArr.push(data);
-            } else {
-                thumbsArr.push([]);
-            }
-        }
+        const thumbsArr = await Promise.all(
+            playlistsArr.map(async (playlist) => {
+                if (!playlist.items.length) return [];
+                try {
+                    return await fetchThumbnailsPlaylist(playlist.items);
+                } catch {
+                    return [];
+                }
+            })
+        );
         setThumbnails(thumbsArr);
     }
 
-    // React.useEffect(() => {
-    //     AsyncStorage.getItem("playlists").then((saved) => {
-    //         if (saved) {
-    //             const loaded = JSON.parse(saved);
-    //             setPlaylists(loaded);
-    //             setPlaylistThumbnails(loaded);
-    //         }
-    //     });
-    // }, []);
+    React.useEffect(() => {
+        let isMounted = true;
 
-    function handlePlaylistAdded(playlist: Playlist) {
+        async function loadPlaylists() {
+            try {
+                const saved = await AsyncStorage.getItem("playlists");
+                if (!saved) return;
+
+                const loaded: unknown = JSON.parse(saved);
+                if (!Array.isArray(loaded)) {
+                    throw new Error("Os dados de playlists salvos são inválidos.");
+                }
+
+                if (isMounted) {
+                    const savedPlaylists = loaded as Playlist[];
+                    setPlaylists(savedPlaylists);
+                    await setPlaylistThumbnails(savedPlaylists);
+                }
+            } catch (error) {
+                if (isMounted) {
+                    Alert.alert("Erro", (error as Error).message || "Não foi possível carregar as playlists");
+                }
+            }
+        }
+
+        void loadPlaylists();
+        return () => {
+            isMounted = false;
+        };
+    }, []);
+
+    async function handlePlaylistAdded(playlist: Playlist) {
         const updated = [...playlists, playlist];
-        setPlaylists(updated);
-        setPlaylistThumbnails(updated);
+        await savePlaylists(updated);
     }
 
-    function handlePlaylistPageLoaded(playlistId: string, playlistData: PlaylistData) {
+    async function handlePlaylistPageLoaded(playlistId: string, playlistData: PlaylistData) {
         const updated = playlists.map((playlist) =>
             playlist.id === playlistId
                 ? {
@@ -85,8 +116,7 @@ export default function PlaylistsScreen() {
                 : playlist
         );
 
-        setPlaylists(updated);
-        setPlaylistThumbnails(updated);
+        await savePlaylists(updated);
     }
 
     return (

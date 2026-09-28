@@ -19,8 +19,8 @@ export type PlaylistData = Awaited<ReturnType<typeof fetchYouTubePlaylistData>>;
 interface PlaylistModalProps {
     visible: boolean;
     onClose: () => void;
-    onPlaylistAdded: (playlist: Playlist) => void;
-    onPlaylistPageLoaded: (playlistId: string, data: PlaylistData) => void;
+    onPlaylistAdded: (playlist: Playlist) => void | Promise<void>;
+    onPlaylistPageLoaded: (playlistId: string, data: PlaylistData) => void | Promise<void>;
 }
 
 export default function PlaylistModal({
@@ -55,12 +55,11 @@ export default function PlaylistModal({
 
         try {
             const data = await fetchYouTubePlaylistData(link, pageToken);
-            setNextPageToken(data.nextPageToken ?? null);
 
             if (pageToken) {
-                onPlaylistPageLoaded(link, data);
+                await onPlaylistPageLoaded(link, data);
             } else {
-                onPlaylistAdded({
+                await onPlaylistAdded({
                     id: link,
                     title,
                     items: data.items,
@@ -72,6 +71,7 @@ export default function PlaylistModal({
                 });
                 close();
             }
+            setNextPageToken(data.nextPageToken ?? null);
         } catch (error) {
             Alert.alert("Erro", (error as Error).message || "Erro ao carregar playlist");
         } finally {
@@ -80,7 +80,7 @@ export default function PlaylistModal({
     }
 
     return (
-        <Modal visible={visible} transparent animationType="slide">
+        <Modal visible={visible} transparent>
             <View style={styles.overlay}>
                 <FlatList
                     data={[{ id: "form" }]}
