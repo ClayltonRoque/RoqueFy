@@ -18,6 +18,10 @@ async function readList<T>(key: string): Promise<T[]> {
     return parsed as T[];
 }
 
+export function getPlaylists(): Promise<Playlist[]> {
+    return readList<Playlist>(PLAYLISTS_KEY);
+}
+
 function updateMusicPlaylistReference(
   music: Music,
   playlistId: string,

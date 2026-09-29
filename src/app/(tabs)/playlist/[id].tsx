@@ -1,10 +1,10 @@
 import PlaylistAcitonButton from "@/src/components/PlaylistActionButton";
 import FormModal from "@/src/shared/components/FormModal";
 import MusicList from "@/src/shared/components/MusicList";
-import type { Music, Playlist } from "@/src/types/main";
+import { useAppDispatch, useAppSelector } from "@/src/store/hooks";
+import { loadPlaylists } from "@/src/store/playlistSlice";
 import Feather from "@expo/vector-icons/Feather";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
-import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import React, { useEffect, useState } from "react";
 import {
@@ -18,45 +18,24 @@ import {
 
 export default function PlaylistDetailScreen() {
     const params = useLocalSearchParams<{ id: string; title: string, thumbnails: string }>();
-
+    const dispatch = useAppDispatch();
+    const playlists = useAppSelector((state) => state.playlists.items);
+    const playlistsLoaded = useAppSelector((state) => state.playlists.loaded);
     const router = useRouter();
 
     const [modalVisible, setModalVisible] = useState(false);
-    const [musics, setMusics] = useState<Music[]>([]);
 
-    const title = params.title || "";
     const playlistId = params.id || "";
+    const playlist = playlists.find((item) => item.id === playlistId);
+    const title = playlist?.title ?? params.title ?? "";
+    const musics = playlist?.items ?? [];
     const thumbnails = JSON.parse(params.thumbnails)
 
     useEffect(() => {
-        let cancelled = false;
-
-        async function loadPlaylist() {
-
-
-            try {
-                const data = await AsyncStorage.getItem("playlists")
-                const playlists: Playlist[] = data ? JSON.parse(data) : []
-                const playlist = playlists.find((item) => item.id === playlistId)
-
-                if (!cancelled) {
-                    setMusics(playlist?.items ?? [])
-                }
-            } catch (error: any) {
-                if (!cancelled) {
-                    alert("Erro ao carregar playlist: " + error);
-                }
-            }
+        if (!playlistsLoaded) {
+            void dispatch(loadPlaylists());
         }
-
-        if (playlistId) {
-            loadPlaylist()
-        }
-
-        return () => {
-            cancelled = true;
-        }
-    }, [playlistId]);
+    }, [dispatch, playlistsLoaded]);
 
     return (
         <View style={styles.container}>
@@ -113,9 +92,6 @@ export default function PlaylistDetailScreen() {
                     <MusicList
                         musics={musics}
                         playlistId={playlistId}
-                        onMusicDeleted={(musicId) => {
-                            setMusics((current) => current.filter((music) => music.id !== musicId));
-                        }}
                     />
                 )}
                 <FormModal
@@ -124,9 +100,6 @@ export default function PlaylistDetailScreen() {
                     mode="music"
                     playlistId={playlistId}
                     playlistTitle={String(title)}
-                    onMusicAdded={(music) => {
-                        setMusics((current) => [...current, music]);
-                    }}
                 />
             </ScrollView>
             <TouchableOpacity

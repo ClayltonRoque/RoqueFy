@@ -1,10 +1,10 @@
 import { musicToRouteParams } from "@/src/services/musicNavigation";
-import { deleteMusic } from "@/src/services/musicService";
+import { useAppDispatch } from "@/src/store/hooks";
+import { removePlaylistMusic } from "@/src/store/playlistSlice";
 import type { Music } from "@/src/types/main";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import dayjs from "dayjs";
 import { useRouter } from "expo-router";
-import React from "react";
 import { Alert, ScrollView } from "react-native";
 import MusicCard from "./MusicCard";
 // import { usePlayer } from "./PlayerContext";
@@ -12,26 +12,18 @@ import MusicCard from "./MusicCard";
 export default function MusicList({
   musics,
   playlistId,
-  onMusicDeleted,
 }: {
   musics: Music[];
   playlistId?: string;
-  onMusicDeleted?: (musicId: string) => void;
 }) {
-  const [musicList, setMusicList] = React.useState(musics);
+  const dispatch = useAppDispatch();
   const router = useRouter();
-
-  React.useEffect(() => {
-    setMusicList(musics);
-  }, [musics]);
 
   // const { setCurrentMusic, setIsPlaying } = usePlayer();
 
   async function handleDelete(music: Music) {
     try {
-      await deleteMusic(music.id, playlistId);
-      setMusicList((previous) => previous.filter((item) => item.id !== music.id));
-      onMusicDeleted?.(music.id);
+      await dispatch(removePlaylistMusic({ musicId: music.id, playlistId })).unwrap();
     } catch (error) {
       Alert.alert(
         "Erro",
@@ -59,7 +51,7 @@ export default function MusicList({
 
   return (
     <ScrollView style={{ width: "100%" }}>
-      {musicList.map((music, idx) => (
+      {musics.map((music, idx) => (
         <MusicCard
           key={music.id || idx}
           title={music.title}

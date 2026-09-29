@@ -1,6 +1,9 @@
-import { addMusicToPlaylist } from "@/src/services/musicService";
-import { addPlaylist, updatePlaylistTitle } from "@/src/services/playlistService";
-import type { Music, Playlist } from "@/src/types/main";
+import { useAppDispatch, useAppSelector } from "@/src/store/hooks";
+import {
+  createPlaylist,
+  createPlaylistMusic,
+  renamePlaylist,
+} from "@/src/store/playlistSlice";
 import React, { useEffect, useState } from "react";
 import {
   Alert,
@@ -19,23 +22,19 @@ type FormModalProps = {
       mode: "music";
       playlistId: string;
       playlistTitle: string;
-      onMusicAdded: (music: Music) => void | Promise<void>;
     }
-    | {
-      mode: "playlist";
-      onPlaylistAdded: (playlist: Playlist) => void | Promise<void>;
-    }
+    | { mode: "playlist" }
     | {
       mode: "edit-playlist";
       playlistId: string;
       initialTitle: string;
-      onPlaylistUpdated: (playlist: Playlist) => void | Promise<void>;
     }
   );
 
 export default function FormModal(props: FormModalProps) {
+  const dispatch = useAppDispatch();
+  const loading = useAppSelector((state) => state.playlists.mutating);
   const [value, setValue] = useState("");
-  const [loading, setLoading] = useState(false);
   const isPlaylist = props.mode !== "music";
   const isEditingPlaylist = props.mode === "edit-playlist";
   const disableSave = loading || !value.trim();
@@ -57,28 +56,20 @@ export default function FormModal(props: FormModalProps) {
   }
 
   async function save() {
-    setLoading(true);
-
     try {
       if (props.mode === "music") {
-        const music = await addMusicToPlaylist(
-          props.playlistId,
-          props.playlistTitle,
-          value.trim()
-        );
-
-        await props.onMusicAdded(music);
+        await dispatch(createPlaylistMusic({
+          playlistId: props.playlistId,
+          playlistTitle: props.playlistTitle,
+          link: value.trim(),
+        })).unwrap();
       } else if (props.mode === "playlist") {
-        const playlist = await addPlaylist(value.trim());
-
-        await props.onPlaylistAdded(playlist);
+        await dispatch(createPlaylist(value.trim())).unwrap();
       } else {
-        const playlist = await updatePlaylistTitle(
-          props.playlistId,
-          value.trim()
-        );
-
-        await props.onPlaylistUpdated(playlist);
+        await dispatch(renamePlaylist({
+          playlistId: props.playlistId,
+          title: value.trim(),
+        })).unwrap();
       }
       props.onClose();
     } catch (error) {
@@ -86,8 +77,6 @@ export default function FormModal(props: FormModalProps) {
         "Erro",
         error instanceof Error ? error.message : "Não foi possível adicionar."
       );
-    } finally {
-      setLoading(false);
     }
   }
 

@@ -1,14 +1,13 @@
 import PlaylistList from "@/src/components/PlaylistList";
-import { deletePlaylist } from "@/src/services/playlistService";
 import {
     fetchThumbnailsPlaylist,
 } from "@/src/services/youtubeApi";
 import FormModal from "@/src/shared/components/FormModal";
 import PlaylistActionModal from "@/src/shared/components/PlaylistActionModal";
-import { Playlist } from "@/src/types/main";
+import { useAppDispatch, useAppSelector } from "@/src/store/hooks";
+import { loadPlaylists, removePlaylist } from "@/src/store/playlistSlice";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
-import AsyncStorage from "@react-native-async-storage/async-storage";
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
     Alert,
     StyleSheet,
@@ -18,13 +17,15 @@ import {
 } from "react-native";
 
 export default function PlaylistsScreen() {
+    const dispatch = useAppDispatch();
+    const playlists = useAppSelector((state) => state.playlists.items);
+    const loaded = useAppSelector((state) => state.playlists.loaded);
     const [actionModalVisible, setActionModalVisible] = useState(false);
     const [selectedPlaylistId, setSelectedPlaylistId] = useState<string | null>(
         null
     );
     const [modalVisible, setModalVisible] = useState(false);
     const [editModalVisible, setEditModalVisible] = useState(false);
-    const [playlists, setPlaylists] = useState<Playlist[]>([]);
     const [thumbnails, setThumbnails] = useState<string[][]>([]);
 
     function openActionModal(playlistId: string) {
@@ -39,73 +40,40 @@ export default function PlaylistsScreen() {
 
     async function handleDeletePlaylist(playlistId: string) {
         try {
-            const updated = await deletePlaylist(playlistId);
-            setPlaylists(updated);
-            await setPlaylistThumbnails(updated);
+            await dispatch(removePlaylist(playlistId)).unwrap();
             closeActionModal();
         } catch (error) {
             Alert.alert("Erro", (error as Error).message || "Não foi possível excluir a playlist");
         }
     }
 
-    async function setPlaylistThumbnails(playlistsArr: Playlist[]) {
-        const thumbsArr = await Promise.all(
-            playlistsArr.map(async (playlist) => {
-                if (!playlist.items.length) return [];
-                try {
-                    return await fetchThumbnailsPlaylist(playlist.items);
-                } catch {
-                    return [];
-                }
-            })
-        );
-        setThumbnails(thumbsArr);
-    }
-
-    React.useEffect(() => {
-        let isMounted = true;
-
-        async function loadPlaylists() {
-            try {
-                const saved = await AsyncStorage.getItem("playlists");
-                if (!saved) return;
-
-                const loaded: unknown = JSON.parse(saved);
-                if (!Array.isArray(loaded)) {
-                    throw new Error("Os dados de playlists salvos são inválidos.");
-                }
-
-                if (isMounted) {
-                    const savedPlaylists = loaded as Playlist[];
-                    setPlaylists(savedPlaylists);
-                    await setPlaylistThumbnails(savedPlaylists);
-                }
-            } catch (error) {
-                if (isMounted) {
-                    Alert.alert("Erro", (error as Error).message || "Não foi possível carregar as playlists");
-                }
-            }
+    useEffect(() => {
+        if (!loaded) {
+            void dispatch(loadPlaylists());
         }
+    }, [dispatch, loaded]);
 
-        void loadPlaylists();
+    useEffect(() => {
+        let isMounted = true;
+        const loadThumbnails = async () => {
+            const thumbs = await Promise.all(
+                playlists.map(async (playlist) => {
+                    if (!playlist.items?.length) return [];
+                    try {
+                        return await fetchThumbnailsPlaylist(playlist.items);
+                    } catch {
+                        return [];
+                    }
+                })
+            );
+            if (isMounted) setThumbnails(thumbs);
+        };
+
+        void loadThumbnails();
         return () => {
             isMounted = false;
         };
-    }, []);
-
-    async function handlePlaylistAdded(playlist: Playlist) {
-        const updated = [...playlists, playlist];
-        setPlaylists(updated);
-        await setPlaylistThumbnails(updated);
-    }
-
-    function handlePlaylistUpdated(updatedPlaylist: Playlist) {
-        setPlaylists((current) =>
-            current.map((playlist) =>
-                playlist.id === updatedPlaylist.id ? updatedPlaylist : playlist
-            )
-        );
-    }
+    }, [playlists]);
 
     const selectedPlaylist = playlists.find(
         (playlist) => playlist.id === selectedPlaylistId
@@ -157,7 +125,6 @@ export default function PlaylistsScreen() {
                     visible={modalVisible}
                     onClose={() => setModalVisible(false)}
                     mode="playlist"
-                    onPlaylistAdded={handlePlaylistAdded}
                 />
                 {selectedPlaylist && (
                     <FormModal
@@ -169,7 +136,6 @@ export default function PlaylistsScreen() {
                         mode="edit-playlist"
                         playlistId={selectedPlaylist.id}
                         initialTitle={selectedPlaylist.title}
-                        onPlaylistUpdated={handlePlaylistUpdated}
                     />
                 )}
             </View>
