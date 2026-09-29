@@ -1,4 +1,5 @@
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
+import { router } from "expo-router";
 import React from "react";
 import {
     FlatList,
@@ -12,14 +13,12 @@ import PlaylistCard from "./PlaylistCard";
 interface PlaylistListProps {
     playlists: Playlist[];
     thumbnails: string[][];
-    onPlaylistPress: (playlist: Playlist) => void;
     onMenuPress: (playlistId: string) => void;
 }
 
 export default function PlaylistList({
     playlists,
     thumbnails,
-    onPlaylistPress,
     onMenuPress,
 }: PlaylistListProps) {
     return (
@@ -31,7 +30,14 @@ export default function PlaylistList({
                     <PlaylistCard
                         playlist={playlist}
                         thumbs={thumbnails[index] || []}
-                        onPress={() => onPlaylistPress(playlist)}
+                        onPress={() => router.push({
+                            pathname: "/playlist/[id]",
+                            params: {
+                                id: playlist.id,
+                                title: playlist.title,
+                                thumbnails: JSON.stringify(thumbnails[index])
+                            },
+                        })}
                     />
                     <TouchableOpacity
                         style={styles.menuButton}

@@ -40,7 +40,7 @@ export default function PlaylistsScreen() {
     }
 
     async function savePlaylists(updated: Playlist[]) {
-        await AsyncStorage.setItem("playlists", JSON.stringify(updated));
+        await AsyncStorage.setItem('playlists', JSON.stringify(updated));
         setPlaylists(updated);
         await setPlaylistThumbnails(updated);
     }
@@ -137,15 +137,6 @@ export default function PlaylistsScreen() {
                         <PlaylistList
                             playlists={playlists}
                             thumbnails={thumbnails}
-                            onPlaylistPress={(playlist: any) => {
-                                router.push({
-                                    pathname: "/(tabs)/playlists/[id]",
-                                    params: {
-                                        id: playlist.id,
-                                        title: playlist.title,
-                                    },
-                                });
-                            }}
                             onMenuPress={openActionModal}
                         />
                         <TouchableOpacity
