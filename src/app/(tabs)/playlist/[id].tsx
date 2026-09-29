@@ -24,6 +24,8 @@ export default function PlaylistDetailScreen() {
     const router = useRouter();
 
     const [modalVisible, setModalVisible] = useState(false);
+    const [controlsHeight, setControlsHeight] = useState(0);
+    const [showFab, setShowFab] = useState(false);
 
     const playlistId = params.id || "";
     const playlist = playlists.find((item) => item.id === playlistId);
@@ -41,37 +43,45 @@ export default function PlaylistDetailScreen() {
         <View style={styles.container}>
             <ScrollView
                 style={{ flex: 1, width: "100%" }}
+                showsVerticalScrollIndicator={false}
+                onScroll={(event) => {
+                    setShowFab(event.nativeEvent.contentOffset.y >= controlsHeight);
+                }}
+                scrollEventThrottle={16}
             >
-                <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                    <TouchableOpacity
-                        style={styles.backButton}
-                        onPress={() => router.back()}
-                    >
-                        <MaterialIcons name="arrow-back" size={28} color="#fff" />
-                    </TouchableOpacity>
-                    <TouchableOpacity
-                        style={styles.backButton}
-                        onPress={() => router.back()}
-                    >
-                        <MaterialIcons name="more-vert" size={28} color="#fff" />
-                    </TouchableOpacity>
-                </View>
-                <View style={styles.header}>
-                    <View style={{ width: '100%', alignItems: 'center' }}>
-                        <View style={styles.thumbnailWrapper}>
-                            {thumbnails.map((thumbnail: string, index: number) => (
-                                <Image
-                                    source={{ uri: thumbnail }}
-                                    key={index}
-                                    style={styles.thumbnail}
-
-                                />
-                            ))}
-                        </View>
+                <View
+                    onLayout={(event) => setControlsHeight(event.nativeEvent.layout.height)}
+                >
+                    <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                        <TouchableOpacity
+                            style={styles.backButton}
+                            onPress={() => router.back()}
+                        >
+                            <MaterialIcons name="arrow-back" size={28} color="#fff" />
+                        </TouchableOpacity>
+                        <TouchableOpacity
+                            style={styles.backButton}
+                            onPress={() => router.back()}
+                        >
+                            <MaterialIcons name="more-vert" size={28} color="#fff" />
+                        </TouchableOpacity>
                     </View>
-                    <Text style={styles.title}>{title}</Text>
-                    <View style={{ flexDirection: "row", gap: 15, alignItems: 'center' }}>
-                        <PlaylistAcitonButton />
+                    <View style={styles.header}>
+                        <View style={{ width: '100%', alignItems: 'center' }}>
+                            <View style={styles.thumbnailWrapper}>
+                                {thumbnails.map((thumbnail: string, index: number) => (
+                                    <Image
+                                        source={{ uri: thumbnail }}
+                                        key={index}
+                                        style={styles.thumbnail}
+                                    />
+                                ))}
+                            </View>
+                        </View>
+                        <Text style={styles.title}>{title}</Text>
+                        <View style={{ flexDirection: "row", gap: 15, alignItems: 'center' }}>
+                            <PlaylistAcitonButton />
+                        </View>
                     </View>
                 </View>
                 {musics.length === 0 ? (
@@ -102,13 +112,15 @@ export default function PlaylistDetailScreen() {
                     playlistTitle={String(title)}
                 />
             </ScrollView>
-            <TouchableOpacity
-                style={styles.fab}
-                onPress={() => setModalVisible(true)}
-                activeOpacity={0.85}
-            >
-                <MaterialIcons name="play-arrow" size={28} color="#fff" />
-            </TouchableOpacity>
+            {showFab && (
+                <TouchableOpacity
+                    style={styles.fab}
+                    onPress={() => setModalVisible(true)}
+                    activeOpacity={0.85}
+                >
+                    <MaterialIcons name="play-arrow" size={28} color="#fff" />
+                </TouchableOpacity>
+            )}
         </View>
     );
 }
