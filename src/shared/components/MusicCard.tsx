@@ -1,6 +1,7 @@
 import { Image } from "expo-image";
 import React, { useEffect, useState } from "react";
 import {
+  Alert,
   Modal,
   Pressable,
   StyleSheet,
@@ -18,7 +19,7 @@ interface MusicCardProps {
   onPress?: () => void;
   onLongPress?: () => void;
   containerStyle?: ViewStyle;
-  onDelete?: (link?: string) => void;
+  onDelete?: () => void | Promise<void>;
 }
 
 const MusicCard = React.memo(function MusicCard({
@@ -67,17 +68,15 @@ const MusicCard = React.memo(function MusicCard({
   const [actionModalVisible, setActionModalVisible] = useState(false);
 
   async function handleDeleteMusic() {
-    // @ts-ignore
-    const AsyncStorage =
-      require("@react-native-async-storage/async-storage").default;
     try {
-      const musicsJson = await AsyncStorage.getItem("musics");
-      let musics = musicsJson ? JSON.parse(musicsJson) : [];
-      musics = musics.filter((music: any) => music.link !== link);
-      await AsyncStorage.setItem("musics", JSON.stringify(musics));
-      if (onDelete) onDelete(link);
-    } catch (e) {}
-    setActionModalVisible(false);
+      await onDelete?.();
+      setActionModalVisible(false);
+    } catch (error) {
+      Alert.alert(
+        "Erro",
+        error instanceof Error ? error.message : "Não foi possível excluir a música."
+      );
+    }
   }
 
   return (

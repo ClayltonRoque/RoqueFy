@@ -1,17 +1,22 @@
 import { musicToRouteParams } from "@/src/services/musicNavigation";
+import { deleteMusic } from "@/src/services/musicService";
 import type { Music } from "@/src/types/main";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import dayjs from "dayjs";
 import { useRouter } from "expo-router";
 import React from "react";
-import { ScrollView } from "react-native";
+import { Alert, ScrollView } from "react-native";
 import MusicCard from "./MusicCard";
 // import { usePlayer } from "./PlayerContext";
 
 export default function MusicList({
   musics,
+  playlistId,
+  onMusicDeleted,
 }: {
   musics: Music[];
+  playlistId?: string;
+  onMusicDeleted?: (musicId: string) => void;
 }) {
   const [musicList, setMusicList] = React.useState(musics);
   const router = useRouter();
@@ -22,8 +27,17 @@ export default function MusicList({
 
   // const { setCurrentMusic, setIsPlaying } = usePlayer();
 
-  function handleDelete(link?: string) {
-    setMusicList((prev) => prev.filter((m) => m.link !== link));
+  async function handleDelete(music: Music) {
+    try {
+      await deleteMusic(music.id, playlistId);
+      setMusicList((previous) => previous.filter((item) => item.id !== music.id));
+      onMusicDeleted?.(music.id);
+    } catch (error) {
+      Alert.alert(
+        "Erro",
+        error instanceof Error ? error.message : "Não foi possível excluir a música."
+      );
+    }
   }
 
   async function handlePlayAndCount(music: any) {
@@ -47,9 +61,11 @@ export default function MusicList({
     <ScrollView style={{ width: "100%" }}>
       {musicList.map((music, idx) => (
         <MusicCard
-          key={idx}
+          key={music.id || idx}
+          title={music.title}
           link={music.link}
           author={music.author}
+          thumbnail={music.thumbnail}
           onPress={async () => {
             await handlePlayAndCount(music);
             router.push({
@@ -57,7 +73,7 @@ export default function MusicList({
               params: musicToRouteParams(music),
             });
           }}
-          onDelete={handleDelete}
+          onDelete={() => handleDelete(music)}
         />
       ))}
     </ScrollView>

@@ -22,8 +22,6 @@ export default function PlaylistDetailScreen() {
     const router = useRouter();
 
     const [modalVisible, setModalVisible] = useState(false);
-    const [musicLink, setMusicLink] = useState("");
-    const [loading, setLoading] = useState(false);
     const [musics, setMusics] = useState<Music[]>([]);
 
     const title = params.title || "";
@@ -59,46 +57,6 @@ export default function PlaylistDetailScreen() {
             cancelled = true;
         }
     }, [playlistId]);
-
-    async function handleSave() {
-        setLoading(true);
-        try {
-            const newMusic: Music = {
-                id: String(Date.now()),
-                link: musicLink,
-                author: "",
-                title: musicLink,
-                likeCount: 0,
-                viewCount: 0,
-                commentCount: 0,
-                thumbnail: "",
-                playlists: [{ id: playlistId, title: String(title) }],
-                playCount: 0,
-                lastPlayed: "",
-                addedAt: new Date().toISOString(),
-                isDownloaded: false,
-            };
-
-            const newMusics = [
-                ...musics,
-                newMusic,
-            ];
-
-            setMusics(newMusics);
-
-            await AsyncStorage.setItem(
-                "playlist_" + playlistId,
-                JSON.stringify(newMusics)
-            );
-
-            setModalVisible(false);
-            setMusicLink("");
-        } catch (error) {
-            alert("Erro ao adicionar música: " + (error as Error).message);
-        } finally {
-            setLoading(false);
-        }
-    }
 
     return (
         <View style={styles.container}>
@@ -152,23 +110,23 @@ export default function PlaylistDetailScreen() {
                         </Text>
                     </TouchableOpacity>
                 ) : (
-                    <MusicList musics={musics} />
+                    <MusicList
+                        musics={musics}
+                        playlistId={playlistId}
+                        onMusicDeleted={(musicId) => {
+                            setMusics((current) => current.filter((music) => music.id !== musicId));
+                        }}
+                    />
                 )}
                 <FormModal
                     visible={modalVisible}
                     onClose={() => setModalVisible(false)}
-                    title="Adicionar Música"
-                    inputProps={{
-                        placeholder: "Link da música",
-                        placeholderTextColor: "#888",
-                        value: musicLink,
-                        onChangeText: setMusicLink,
-                        autoCapitalize: "none",
-                        autoCorrect: false,
+                    mode="music"
+                    playlistId={playlistId}
+                    playlistTitle={String(title)}
+                    onMusicAdded={(music) => {
+                        setMusics((current) => [...current, music]);
                     }}
-                    onSave={handleSave}
-                    loading={loading}
-                    disableSave={!musicLink || loading}
                 />
             </ScrollView>
             <TouchableOpacity

@@ -1,15 +1,13 @@
 import PlaylistList from "@/src/components/PlaylistList";
+import { deletePlaylist } from "@/src/services/playlistService";
 import {
     fetchThumbnailsPlaylist,
 } from "@/src/services/youtubeApi";
+import FormModal from "@/src/shared/components/FormModal";
 import PlaylistActionModal from "@/src/shared/components/PlaylistActionModal";
-import PlaylistModal, {
-    PlaylistData,
-} from "@/src/shared/components/PlaylistModal";
 import { Playlist } from "@/src/types/main";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { useRouter } from "expo-router";
 import React, { useState } from "react";
 import {
     Alert,
@@ -25,9 +23,9 @@ export default function PlaylistsScreen() {
         null
     );
     const [modalVisible, setModalVisible] = useState(false);
+    const [editModalVisible, setEditModalVisible] = useState(false);
     const [playlists, setPlaylists] = useState<Playlist[]>([]);
     const [thumbnails, setThumbnails] = useState<string[][]>([]);
-    const router = useRouter();
 
     function openActionModal(playlistId: string) {
         setSelectedPlaylistId(playlistId);
@@ -39,16 +37,11 @@ export default function PlaylistsScreen() {
         setSelectedPlaylistId(null);
     }
 
-    async function savePlaylists(updated: Playlist[]) {
-        await AsyncStorage.setItem('playlists', JSON.stringify(updated));
-        setPlaylists(updated);
-        await setPlaylistThumbnails(updated);
-    }
-
     async function handleDeletePlaylist(playlistId: string) {
         try {
-            const filtered = playlists.filter((playlist) => playlist.id !== playlistId);
-            await savePlaylists(filtered);
+            const updated = await deletePlaylist(playlistId);
+            setPlaylists(updated);
+            await setPlaylistThumbnails(updated);
             closeActionModal();
         } catch (error) {
             Alert.alert("Erro", (error as Error).message || "Não foi possível excluir a playlist");
@@ -102,22 +95,21 @@ export default function PlaylistsScreen() {
 
     async function handlePlaylistAdded(playlist: Playlist) {
         const updated = [...playlists, playlist];
-        await savePlaylists(updated);
+        setPlaylists(updated);
+        await setPlaylistThumbnails(updated);
     }
 
-    async function handlePlaylistPageLoaded(playlistId: string, playlistData: PlaylistData) {
-        const updated = playlists.map((playlist) =>
-            playlist.id === playlistId
-                ? {
-                    ...playlist,
-                    items: [...playlist.items, ...playlistData.items],
-                    totalItems: playlistData.totalItems,
-                }
-                : playlist
+    function handlePlaylistUpdated(updatedPlaylist: Playlist) {
+        setPlaylists((current) =>
+            current.map((playlist) =>
+                playlist.id === updatedPlaylist.id ? updatedPlaylist : playlist
+            )
         );
-
-        await savePlaylists(updated);
     }
+
+    const selectedPlaylist = playlists.find(
+        (playlist) => playlist.id === selectedPlaylistId
+    );
 
     return (
         <View style={{ flex: 1 }}>
@@ -151,18 +143,35 @@ export default function PlaylistsScreen() {
                 <PlaylistActionModal
                     visible={actionModalVisible}
                     onClose={closeActionModal}
+                    onEdit={() => {
+                        setActionModalVisible(false);
+                        setEditModalVisible(true);
+                    }}
                     onDelete={() => {
                         if (selectedPlaylistId) {
                             handleDeletePlaylist(selectedPlaylistId);
                         }
                     }}
                 />
-                <PlaylistModal
+                <FormModal
                     visible={modalVisible}
                     onClose={() => setModalVisible(false)}
+                    mode="playlist"
                     onPlaylistAdded={handlePlaylistAdded}
-                    onPlaylistPageLoaded={handlePlaylistPageLoaded}
                 />
+                {selectedPlaylist && (
+                    <FormModal
+                        visible={editModalVisible}
+                        onClose={() => {
+                            setEditModalVisible(false);
+                            setSelectedPlaylistId(null);
+                        }}
+                        mode="edit-playlist"
+                        playlistId={selectedPlaylist.id}
+                        initialTitle={selectedPlaylist.title}
+                        onPlaylistUpdated={handlePlaylistUpdated}
+                    />
+                )}
             </View>
         </View>
     );

@@ -10,12 +10,14 @@ import {
 interface PlaylistActionModalProps {
     visible: boolean;
     onClose: () => void;
+    onEdit: () => void;
     onDelete: () => void;
 }
 
 export default function PlaylistActionModal({
     visible,
     onClose,
+    onEdit,
     onDelete,
 }: PlaylistActionModalProps) {
     return (
@@ -27,6 +29,9 @@ export default function PlaylistActionModal({
         >
             <View style={styles.overlay}>
                 <View style={styles.content}>
+                    <TouchableOpacity onPress={onEdit}>
+                        <Text style={styles.editText}>Editar</Text>
+                    </TouchableOpacity>
                     <TouchableOpacity onPress={onDelete}>
                         <Text style={styles.deleteText}>Deletar</Text>
                     </TouchableOpacity>
@@ -56,6 +61,13 @@ const styles = StyleSheet.create({
     },
     deleteText: {
         color: "#ff3b30",
+        fontSize: 16,
+        fontWeight: "bold",
+        paddingVertical: 12,
+        textAlign: "center",
+    },
+    editText: {
+        color: "#fff",
         fontSize: 16,
         fontWeight: "bold",
         paddingVertical: 12,
