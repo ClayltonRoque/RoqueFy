@@ -4,7 +4,9 @@ import { Stack } from "expo-router";
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from "react";
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
+import { Provider } from "react-redux";
 import '../../global.css';
+import { store } from "../store/store";
 
 SplashScreen.preventAutoHideAsync();
 
@@ -26,11 +28,13 @@ export default function RootLayout() {
   }
 
   return (
-    <SafeAreaProvider style={{ backgroundColor: DarkTheme.colors.surfaceLight }} >
-      <SafeAreaView style={{ flex: 1 }}>
-        <Stack screenOptions={{ headerShown: false }} />
-      </SafeAreaView>
-    </SafeAreaProvider>
+    <Provider store={store}>
+      <SafeAreaProvider style={{ backgroundColor: DarkTheme.colors.surfaceLight }} >
+        <SafeAreaView style={{ flex: 1 }}>
+          <Stack screenOptions={{ headerShown: false }} />
+        </SafeAreaView>
+      </SafeAreaProvider>
+    </Provider>
   );
 }
 
