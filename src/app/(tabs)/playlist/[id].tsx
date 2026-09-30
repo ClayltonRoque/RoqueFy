@@ -79,7 +79,7 @@ export default function PlaylistDetailScreen() {
                             </View>
                         </View>
                         <Text style={styles.title}>{title}</Text>
-                        <View style={{ flexDirection: "row", gap: 15, alignItems: 'center' }}>
+                        <View style={{ flexDirection: "row", gap: 15, alignItems: 'center' }}>-
                             <PlaylistAcitonButton />
                         </View>
                     </View>
