@@ -1,0 +1,57 @@
+import type { LyricsSet } from "@/src/types/main";
+import { Modal, Pressable, Text, TouchableOpacity, View } from "react-native";
+
+const LYRICS_NOT_FOUND_MESSAGE = "Letra não encontrada.";
+
+type MusicSelectLanguageModalProps = {
+    activeLyrics: keyof LyricsSet;
+    lyrics: Partial<LyricsSet>;
+    visible: boolean;
+    onClose: () => void;
+    onSelect: (language: keyof LyricsSet) => void;
+};
+
+export default function MusicSelectLanguageModal({
+    activeLyrics,
+    lyrics,
+    visible,
+    onClose,
+    onSelect,
+}: MusicSelectLanguageModalProps) {
+    const availableLanguages = (Object.keys(lyrics) as (keyof LyricsSet)[]).filter(
+        (language) =>
+            lyrics[language] && lyrics[language] !== LYRICS_NOT_FOUND_MESSAGE,
+    );
+
+    return (
+        <Modal
+            visible={visible}
+            transparent
+            animationType="fade"
+            onRequestClose={onClose}
+        >
+            <View className="flex-1 items-center justify-center">
+                <Pressable
+                    accessibilityLabel="Fechar seleção de idioma"
+                    className="absolute inset-0 bg-black/40"
+                    onPress={onClose}
+                />
+                <View className="min-w-[200px] rounded-lg bg-[#1c1c1c] p-3">
+                    {availableLanguages.map((language) => (
+                        <TouchableOpacity
+                            key={language}
+                            className="border-b border-[#3c3c3c] px-4 py-3"
+                            onPress={() => onSelect(language)}
+                        >
+                            <Text
+                                className={`text-base ${activeLyrics === language ? "text-primary" : "text-white"}`}
+                            >
+                                {language.charAt(0).toUpperCase() + language.slice(1)}
+                            </Text>
+                        </TouchableOpacity>
+                    ))}
+                </View>
+            </View>
+        </Modal>
+    );
+}
