@@ -2,7 +2,7 @@ import Constants from "expo-constants";
 import { parseHTML } from "linkedom";
 import type { LyricsSet } from "../types/main";
 
-export async function getLyricsFromGenius(url: string): Promise<string> {
+export async function getLyricsPage(url: string): Promise<string> {
   const res = await fetch(url);
   const html = await res.text();
 
@@ -50,7 +50,7 @@ export async function getLyricsFromGenius(url: string): Promise<string> {
   return lyrics.trim();
 }
 
-export async function searchGenius(
+export async function searchLyrics(
   title: string,
   author: string
 ): Promise<LyricsSet> {
@@ -113,25 +113,25 @@ export async function searchGenius(
   const nativeHits = hit.filter((h: any) => h.result.title === title);
 
   if (romanizedHits.length > 0) {
-    romanizedHit = await getLyricsFromGenius(romanizedHits[0].result.url);
+    romanizedHit = await getLyricsPage(romanizedHits[0].result.url);
   }
 
   if (englishHits.length > 0) {
-    englishHit = await getLyricsFromGenius(englishHits[0].result.url);
+    englishHit = await getLyricsPage(englishHits[0].result.url);
   }
 
   if (РусскийHits.length > 0) {
-    русскийHit = await getLyricsFromGenius(РусскийHits[0].result.url);
+    русскийHit = await getLyricsPage(РусскийHits[0].result.url);
   }
 
   if (EspanolHits.length > 0) {
-    espanolHit = await getLyricsFromGenius(EspanolHits[0].result.url);
+    espanolHit = await getLyricsPage(EspanolHits[0].result.url);
   }
 
   if (nativeHits.length > 0) {
-    nativeHit = await getLyricsFromGenius(nativeHits[0].result.url);
+    nativeHit = await getLyricsPage(nativeHits[0].result.url);
   } else {
-    nativeHit = await getLyricsFromGenius(hit[0].result.url);
+    nativeHit = await getLyricsPage(hit[0].result.url);
   }
 
   return {
