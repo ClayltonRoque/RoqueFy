@@ -1,4 +1,4 @@
-import PlaylistAcitonButton from "@/src/components/PlaylistActionButton";
+import PlaylistAcitonButton from "@/src/components/Playlist/ActionButton";
 import FormModal from "@/src/shared/components/FormModal";
 import MusicList from "@/src/shared/components/MusicList";
 import { useAppDispatch, useAppSelector } from "@/src/store/hooks";
@@ -79,7 +79,7 @@ export default function PlaylistDetailScreen() {
                             </View>
                         </View>
                         <Text style={styles.title}>{title}</Text>
-                        <View style={{ flexDirection: "row", gap: 15, alignItems: 'center' }}>-
+                        <View style={{ flexDirection: "row", gap: 15, alignItems: 'center' }}>
                             <PlaylistAcitonButton />
                         </View>
                     </View>

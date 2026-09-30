@@ -1,4 +1,4 @@
-import PlaylistList from "@/src/components/PlaylistList";
+import PlaylistList from "@/src/components/Playlist/List";
 import {
     fetchThumbnailsPlaylist,
 } from "@/src/services/youtubeApi";

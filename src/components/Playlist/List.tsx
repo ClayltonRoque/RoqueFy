@@ -1,3 +1,4 @@
+import { Playlist } from "@/src/types/main";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { router } from "expo-router";
 import React from "react";
@@ -7,8 +8,7 @@ import {
     TouchableOpacity,
     View,
 } from "react-native";
-import { Playlist } from "../types/main";
-import PlaylistCard from "./PlaylistCard";
+import PlaylistCard from "../Playlist/Card";
 
 interface PlaylistListProps {
     playlists: Playlist[];

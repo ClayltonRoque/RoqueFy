@@ -1,6 +1,6 @@
+import { Playlist } from "@/src/types/main";
 import React from "react";
 import { Image, StyleSheet, Text, TouchableOpacity, View } from "react-native";
-import { Playlist } from "../types/main";
 
 interface PlaylistCardProps {
   playlist: Playlist;
