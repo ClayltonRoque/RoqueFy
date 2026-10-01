@@ -2,6 +2,7 @@ import PlaylistAcitonButton from "@/src/components/Playlist/ActionButton";
 import FormModal from "@/src/shared/components/FormModal";
 import MusicList from "@/src/shared/components/MusicList";
 import { useAppDispatch, useAppSelector } from "@/src/store/hooks";
+import { playQueue } from "@/src/store/playerSlice";
 import { loadPlaylists } from "@/src/store/playlistSlice";
 import Feather from "@expo/vector-icons/Feather";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
@@ -38,6 +39,12 @@ export default function PlaylistDetailScreen() {
             void dispatch(loadPlaylists());
         }
     }, [dispatch, playlistsLoaded]);
+
+    function handlePlayAll() {
+        if (musics.length) {
+            dispatch(playQueue({ tracks: musics, startIndex: 0 }));
+        }
+    }
 
     return (
         <View style={styles.container}>
@@ -80,7 +87,7 @@ export default function PlaylistDetailScreen() {
                         </View>
                         <Text style={styles.title}>{title}</Text>
                         <View style={{ flexDirection: "row", gap: 15, alignItems: 'center' }}>
-                            <PlaylistAcitonButton />
+                            <PlaylistAcitonButton onPlay={handlePlayAll} />
                         </View>
                     </View>
                 </View>
@@ -115,7 +122,7 @@ export default function PlaylistDetailScreen() {
             {showFab && (
                 <TouchableOpacity
                     style={styles.fab}
-                    onPress={() => setModalVisible(true)}
+                    onPress={handlePlayAll}
                     activeOpacity={0.85}
                 >
                     <MaterialIcons name="play-arrow" size={28} color="#fff" />

@@ -3,7 +3,11 @@ import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { useState } from "react";
 import { StyleSheet, TouchableOpacity, View } from "react-native";
 
-export default function PlaylistActionButton() {
+type PlaylistActionButtonProps = {
+    onPlay: () => void;
+};
+
+export default function PlaylistActionButton({ onPlay }: PlaylistActionButtonProps) {
     const [modalVisible, setModalVisible] = useState(false);
 
     return (
@@ -24,7 +28,7 @@ export default function PlaylistActionButton() {
             </TouchableOpacity>
             <TouchableOpacity
                 style={[styles.button, styles.large]}
-                onPress={() => setModalVisible(true)}
+                onPress={onPlay}
                 activeOpacity={0.85}
             >
                 <MaterialIcons name="play-arrow" size={40} color="#fff" />

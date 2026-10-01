@@ -1,8 +1,10 @@
+import GlobalMusicPlayer from "@/src/components/Music/GlobalMusicPlayer";
 import { DarkTheme } from "@/src/shared/themes/DarkTheme";
 import { useFonts } from 'expo-font';
 import { Stack } from "expo-router";
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from "react";
+import { View } from "react-native";
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { Provider } from "react-redux";
 import '../../global.css';
@@ -31,7 +33,10 @@ export default function RootLayout() {
     <Provider store={store}>
       <SafeAreaProvider style={{ backgroundColor: DarkTheme.colors.surfaceLight }} >
         <SafeAreaView style={{ flex: 1 }}>
-          <Stack screenOptions={{ headerShown: false }} />
+          <View style={{ flex: 1 }}>
+            <Stack screenOptions={{ headerShown: false }} />
+            <GlobalMusicPlayer />
+          </View>
         </SafeAreaView>
       </SafeAreaProvider>
     </Provider>

@@ -1,5 +1,6 @@
 import { musicToRouteParams } from "@/src/services/musicNavigation";
 import { useAppDispatch } from "@/src/store/hooks";
+import { playQueue } from "@/src/store/playerSlice";
 import { removePlaylistMusic } from "@/src/store/playlistSlice";
 import type { Music } from "@/src/types/main";
 import AsyncStorage from "@react-native-async-storage/async-storage";
@@ -59,6 +60,7 @@ export default function MusicList({
           author={music.author}
           thumbnail={music.thumbnail}
           onPress={async () => {
+            dispatch(playQueue({ tracks: musics, startIndex: idx }));
             await handlePlayAndCount(music);
             router.push({
               pathname: "/music/[id]",

@@ -3,14 +3,14 @@ import { Linking, ScrollView, Text, View } from "react-native";
 type MusicDetailsProps = {
     title: string;
     author: string;
-    viewCount: string;
-    likeCount: string;
-    commentCount: string;
+    viewCount: string | number;
+    likeCount: string | number;
+    commentCount: string | number;
     thumbnail: string;
     link: string;
 };
 
-function formatNumber(value: string) {
+function formatNumber(value: string | number) {
     if (!value) return "-";
     const number = Number(value);
     return Number.isNaN(number) ? value : number.toLocaleString("pt-BR");
