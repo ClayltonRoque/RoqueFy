@@ -10,6 +10,7 @@ type PlayerState = {
 type PlayQueuePayload = {
   tracks: Music[];
   startIndex: number;
+  isQueue?: boolean;
 };
 
 const initialState: PlayerState = {
@@ -23,6 +24,20 @@ const playerSlice = createSlice({
   initialState,
   reducers: {
     playQueue(state, action: PayloadAction<PlayQueuePayload>) {
+      if (action.payload.isQueue) {
+        const wasQueueEmpty = state.queue.length === 0;
+        state.queue.push(...action.payload.tracks);
+
+        if (wasQueueEmpty && state.queue.length > 0) {
+          state.currentIndex = Math.max(
+            0,
+            Math.min(action.payload.startIndex, state.queue.length - 1)
+          );
+          state.isPlaying = true;
+        }
+        return;
+      }
+
       state.queue = action.payload.tracks;
       state.currentIndex = state.queue.length
         ? Math.max(0, Math.min(action.payload.startIndex, state.queue.length - 1))

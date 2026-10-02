@@ -1,28 +1,39 @@
 
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
-import { useState } from "react";
 import { StyleSheet, TouchableOpacity, View } from "react-native";
 
 type PlaylistActionButtonProps = {
+    onAdd: () => void;
+    onDownload: () => void;
+    onAddToQueue: () => void;
     onPlay: () => void;
+    onShuffle: () => void;
 };
 
-export default function PlaylistActionButton({ onPlay }: PlaylistActionButtonProps) {
-    const [modalVisible, setModalVisible] = useState(false);
-
+export default function PlaylistActionButton({
+    onAdd,
+    onDownload,
+    onAddToQueue,
+    onPlay,
+    onShuffle,
+}: PlaylistActionButtonProps) {
     return (
         <View style={{ flexDirection: "row", gap: 15, alignItems: 'center' }}>
             <TouchableOpacity
                 style={styles.button}
-                onPress={() => setModalVisible(true)}
+                onPress={onAdd}
                 activeOpacity={0.85}
+                accessibilityRole="button"
+                accessibilityLabel="Adicionar música à playlist"
             >
                 <MaterialIcons name="add" size={28} color="#fff" />
             </TouchableOpacity>
             <TouchableOpacity
                 style={styles.button}
-                onPress={() => setModalVisible(true)}
+                onPress={onDownload}
                 activeOpacity={0.85}
+                accessibilityRole="button"
+                accessibilityLabel="Baixar músicas da playlist"
             >
                 <MaterialIcons name="download" size={28} color="#fff" />
             </TouchableOpacity>
@@ -30,20 +41,26 @@ export default function PlaylistActionButton({ onPlay }: PlaylistActionButtonPro
                 style={[styles.button, styles.large]}
                 onPress={onPlay}
                 activeOpacity={0.85}
+                accessibilityRole="button"
+                accessibilityLabel="Reproduzir playlist"
             >
                 <MaterialIcons name="play-arrow" size={40} color="#fff" />
             </TouchableOpacity>
             <TouchableOpacity
                 style={styles.button}
-                onPress={() => setModalVisible(true)}
+                onPress={onAddToQueue}
                 activeOpacity={0.85}
+                accessibilityRole="button"
+                accessibilityLabel="Adicionar playlist à fila"
             >
-                <MaterialIcons name="edit" size={28} color="#fff" />
+                <MaterialIcons name="playlist-add" size={28} color="#fff" />
             </TouchableOpacity>
             <TouchableOpacity
                 style={styles.button}
-                onPress={() => setModalVisible(true)}
+                onPress={onShuffle}
                 activeOpacity={0.85}
+                accessibilityRole="button"
+                accessibilityLabel="Reproduzir playlist em ordem aleatória"
             >
                 <MaterialIcons name="shuffle" size={28} color="#fff" />
             </TouchableOpacity>
@@ -68,5 +85,5 @@ const styles = StyleSheet.create({
     large: {
         width: 72,
         height: 72
-    }
+    },
 })

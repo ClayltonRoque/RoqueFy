@@ -31,7 +31,7 @@ type FormModalProps = {
     }
   );
 
-export default function FormModal(props: FormModalProps) {
+export default function FormMidiaModal(props: FormModalProps) {
   const dispatch = useAppDispatch();
   const loading = useAppSelector((state) => state.playlists.mutating);
   const [value, setValue] = useState("");

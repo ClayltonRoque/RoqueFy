@@ -42,6 +42,8 @@ export default function PlaylistList({
                     <TouchableOpacity
                         style={styles.menuButton}
                         onPress={() => onMenuPress(playlist.id)}
+                        accessibilityRole="button"
+                        accessibilityLabel={`Ações da playlist ${playlist.title}`}
                     >
                         <MaterialIcons name="more-vert" size={24} color="#fff" />
                     </TouchableOpacity>
@@ -68,5 +70,10 @@ const styles = StyleSheet.create({
         top: 8,
         right: 8,
         zIndex: 2,
+        elevation: 4,
+        width: 40,
+        height: 40,
+        alignItems: "center",
+        justifyContent: "center",
     },
 });

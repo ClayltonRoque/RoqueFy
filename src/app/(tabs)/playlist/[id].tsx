@@ -1,14 +1,17 @@
 import PlaylistAcitonButton from "@/src/components/Playlist/ActionButton";
-import FormModal from "@/src/shared/components/FormModal";
+import { baixarArquivo, fetchDownloadUrl } from "@/src/services/ytdlpApi";
+import FormMidiaModal from "@/src/shared/components/FormMidiaModal";
 import MusicList from "@/src/shared/components/MusicList";
+import PlaylistActionModal from "@/src/shared/components/PlaylistActionModal";
 import { useAppDispatch, useAppSelector } from "@/src/store/hooks";
 import { playQueue } from "@/src/store/playerSlice";
-import { loadPlaylists } from "@/src/store/playlistSlice";
+import { loadPlaylists, removePlaylist } from "@/src/store/playlistSlice";
 import Feather from "@expo/vector-icons/Feather";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import React, { useEffect, useState } from "react";
 import {
+    Alert,
     Image,
     ScrollView,
     StyleSheet,
@@ -25,6 +28,8 @@ export default function PlaylistDetailScreen() {
     const router = useRouter();
 
     const [modalVisible, setModalVisible] = useState(false);
+    const [actionModalVisible, setActionModalVisible] = useState(false);
+    const [editModalVisible, setEditModalVisible] = useState(false);
     const [controlsHeight, setControlsHeight] = useState(0);
     const [showFab, setShowFab] = useState(false);
 
@@ -46,6 +51,63 @@ export default function PlaylistDetailScreen() {
         }
     }
 
+    function handleAddToQueue() {
+        if (musics.length) {
+            dispatch(playQueue({ tracks: musics, startIndex: 0, isQueue: true }));
+            Alert.alert("Fila atualizada", "A playlist foi adicionada à fila.");
+        }
+    }
+
+    function handleShuffle() {
+        if (!musics.length) return;
+
+        const shuffledTracks = [...musics];
+        for (let index = shuffledTracks.length - 1; index > 0; index -= 1) {
+            const randomIndex = Math.floor(Math.random() * (index + 1));
+            [shuffledTracks[index], shuffledTracks[randomIndex]] = [
+                shuffledTracks[randomIndex],
+                shuffledTracks[index],
+            ];
+        }
+
+        dispatch(playQueue({ tracks: shuffledTracks, startIndex: 0 }));
+    }
+
+    async function handleDownloadPlaylist() {
+        if (!musics.length) {
+            Alert.alert("Playlist vazia", "Não há músicas para baixar.");
+            return;
+        }
+
+        try {
+            for (const music of musics) {
+                const downloadUrl = await fetchDownloadUrl(music.link);
+                await baixarArquivo(downloadUrl);
+            }
+            Alert.alert("Sucesso", "Músicas da playlist baixadas com sucesso!");
+        } catch (error) {
+            Alert.alert(
+                "Erro",
+                error instanceof Error
+                    ? error.message
+                    : "Não foi possível baixar as músicas da playlist."
+            );
+        }
+    }
+
+    async function handleDeletePlaylist() {
+        try {
+            await dispatch(removePlaylist(playlistId)).unwrap();
+            setActionModalVisible(false);
+            router.back();
+        } catch (error) {
+            Alert.alert(
+                "Erro",
+                (error as Error).message || "Não foi possível excluir a playlist"
+            );
+        }
+    }
+
     return (
         <View style={styles.container}>
             <ScrollView
@@ -63,12 +125,14 @@ export default function PlaylistDetailScreen() {
                         <TouchableOpacity
                             style={styles.backButton}
                             onPress={() => router.back()}
+                            accessibilityRole="button"
+                            accessibilityLabel={`Ações da playlist ${title}`}
                         >
                             <MaterialIcons name="arrow-back" size={28} color="#fff" />
                         </TouchableOpacity>
                         <TouchableOpacity
                             style={styles.backButton}
-                            onPress={() => router.back()}
+                            onPress={() => setActionModalVisible(true)}
                         >
                             <MaterialIcons name="more-vert" size={28} color="#fff" />
                         </TouchableOpacity>
@@ -87,7 +151,13 @@ export default function PlaylistDetailScreen() {
                         </View>
                         <Text style={styles.title}>{title}</Text>
                         <View style={{ flexDirection: "row", gap: 15, alignItems: 'center' }}>
-                            <PlaylistAcitonButton onPlay={handlePlayAll} />
+                            <PlaylistAcitonButton
+                                onAdd={() => setModalVisible(true)}
+                                onDownload={handleDownloadPlaylist}
+                                onAddToQueue={handleAddToQueue}
+                                onPlay={handlePlayAll}
+                                onShuffle={handleShuffle}
+                            />
                         </View>
                     </View>
                 </View>
@@ -111,7 +181,7 @@ export default function PlaylistDetailScreen() {
                         playlistId={playlistId}
                     />
                 )}
-                <FormModal
+                <FormMidiaModal
                     visible={modalVisible}
                     onClose={() => setModalVisible(false)}
                     mode="music"
@@ -128,6 +198,22 @@ export default function PlaylistDetailScreen() {
                     <MaterialIcons name="play-arrow" size={28} color="#fff" />
                 </TouchableOpacity>
             )}
+            <PlaylistActionModal
+                visible={actionModalVisible}
+                onClose={() => setActionModalVisible(false)}
+                onEdit={() => {
+                    setActionModalVisible(false);
+                    setEditModalVisible(true);
+                }}
+                onDelete={handleDeletePlaylist}
+            />
+            <FormMidiaModal
+                visible={editModalVisible}
+                onClose={() => setEditModalVisible(false)}
+                mode="edit-playlist"
+                playlistId={playlistId}
+                initialTitle={String(title)}
+            />
         </View>
     );
 }

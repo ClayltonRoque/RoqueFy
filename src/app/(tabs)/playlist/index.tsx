@@ -2,7 +2,7 @@ import PlaylistList from "@/src/components/Playlist/List";
 import {
     fetchThumbnailsPlaylist,
 } from "@/src/services/youtubeApi";
-import FormModal from "@/src/shared/components/FormModal";
+import FormMidiaModal from "@/src/shared/components/FormMidiaModal";
 import PlaylistActionModal from "@/src/shared/components/PlaylistActionModal";
 import { useAppDispatch, useAppSelector } from "@/src/store/hooks";
 import { loadPlaylists, removePlaylist } from "@/src/store/playlistSlice";
@@ -121,13 +121,13 @@ export default function PlaylistsScreen() {
                         }
                     }}
                 />
-                <FormModal
+                <FormMidiaModal
                     visible={modalVisible}
                     onClose={() => setModalVisible(false)}
                     mode="playlist"
                 />
                 {selectedPlaylist && (
-                    <FormModal
+                    <FormMidiaModal
                         visible={editModalVisible}
                         onClose={() => {
                             setEditModalVisible(false);
