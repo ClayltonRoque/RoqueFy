@@ -56,7 +56,11 @@ export async function baixarArquivo(downloadUrl: string) {
     } else {
       await MediaLibrary.addAssetsToAlbumAsync([asset], album, false);
     }
-  } catch (e: any) {
-    console.log("Erro ao baixar", e.message);
+  } catch (error) {
+    console.log(
+      "Erro ao baixar",
+      error instanceof Error ? error.message : error
+    );
+    throw error;
   }
 }
