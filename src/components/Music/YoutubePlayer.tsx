@@ -17,7 +17,7 @@ export default function YoutubePlayerView({
 }: YoutubePlayerViewProps) {
     return (
         <YoutubePlayer
-            height={200}
+            height={100}
             width={200}
             videoId={videoId}
             play={play}

@@ -81,7 +81,7 @@ export default function GlobalMusicPlayer() {
                 </View>
 
                 {videoId && !playerError ? (
-                    <View className="">
+                    <View className="items-center">
                         <YoutubePlayerView
                             videoId={videoId}
                             play={isPlaying}
