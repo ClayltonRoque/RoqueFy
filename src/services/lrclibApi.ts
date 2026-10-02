@@ -1,4 +1,5 @@
 import type { LyricsSet, SyncedLyricLine } from "../types/main";
+import { toRomaji } from "wanakana";
 
 export type LrcLibCandidate = {
   track_name?: string;
@@ -37,6 +38,15 @@ const getCandidateLyrics = (candidate: LrcLibCandidate) =>
 
 const getCandidateSyncedLyrics = (candidate: LrcLibCandidate) =>
   candidate.synced_lyrics ?? candidate.syncedLyrics ?? [];
+
+const romanizeJapaneseLyrics = (lyrics: string) => {
+  if (!/[\u3040-\u30ff\u3400-\u9fff]/.test(lyrics)) {
+    return "";
+  }
+
+  const romanized = toRomaji(lyrics);
+  return romanized === lyrics ? "" : romanized;
+};
 
 const findBestCandidate = (items: LrcLibCandidate[], title: string, artist: string) => {
   const normalizedTitle = normalize(title);
@@ -96,12 +106,22 @@ export const parseSyncedLyrics = (raw: unknown): SyncedLyricLine[] => {
   if (typeof raw === "string") {
     return raw
       .split(/\n/)
-      .map((line) => line.trim())
-      .filter(Boolean)
-      .map((line, index) => ({
-        startMs: index * 2000,
-        text: line,
-      }));
+      .flatMap((line) => {
+        const timestamps = [...line.matchAll(/\[(\d+):(\d{2})(?:[.:](\d{1,3}))?\]/g)];
+        const text = line.replace(/\[\d+:[0-5]\d(?:[.:]\d{1,3})?\]/g, "").trim();
+
+        if (!text || timestamps.length === 0) {
+          return [];
+        }
+
+        return timestamps.map(([, minutes, seconds, fraction = ""]) => ({
+          startMs:
+            Number(minutes) * 60_000 +
+            Number(seconds) * 1_000 +
+            Number(fraction.padEnd(3, "0")),
+          text,
+        }));
+      });
   }
 
   return [];
@@ -123,11 +143,15 @@ const hasLyricsData = (candidate: unknown): candidate is LrcLibCandidate => {
   );
 };
 
-const buildLyricsSet = (candidate: LrcLibCandidate) => ({
-  native: getCandidateLyrics(candidate),
-  romanized: "",
-  syncedLyrics: parseSyncedLyrics(getCandidateSyncedLyrics(candidate)),
-});
+const buildLyricsSet = (candidate: LrcLibCandidate) => {
+  const native = getCandidateLyrics(candidate);
+
+  return {
+    native,
+    romanized: romanizeJapaneseLyrics(native),
+    syncedLyrics: parseSyncedLyrics(getCandidateSyncedLyrics(candidate)),
+  };
+};
 
 const requestLrcLibJson = async (url: URL) => {
   for (let attempt = 1; attempt <= 3; attempt += 1) {
