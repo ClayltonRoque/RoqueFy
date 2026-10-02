@@ -20,13 +20,12 @@ export type SyncedLyricLine = {
   endMs?: number;
   text: string;
 };
+
+export type LyricsLanguage = "native" | "romanized";
  
 export type LyricsSet = {
-  romanized: string;
-  english: string;
-  español: string;
-  русский: string;
   native: string;
+  romanized: string;
   syncedLyrics?: SyncedLyricLine[];
 };
 

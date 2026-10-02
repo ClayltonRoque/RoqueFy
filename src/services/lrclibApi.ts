@@ -1,18 +1,21 @@
-export type SyncedLyricLine = {
-  startMs: number;
-  endMs?: number;
-  text: string;
-};
+import type { LyricsSet, SyncedLyricLine } from "../types/main";
 
 export type LrcLibCandidate = {
   track_name?: string;
   artist_name?: string;
   album_name?: string;
+  trackName?: string;
+  artistName?: string;
+  albumName?: string;
   duration?: number;
   lyrics?: string;
   plain_lyrics?: string;
+  plainLyrics?: string;
   synced_lyrics?: unknown;
+  syncedLyrics?: unknown;
 };
+
+const waitFor = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 const normalize = (value: string) =>
   value
@@ -23,6 +26,18 @@ const normalize = (value: string) =>
     .replace(/\s+/g, " ")
     .trim();
 
+const getCandidateTitle = (candidate: LrcLibCandidate) =>
+  candidate.track_name ?? candidate.trackName ?? "";
+
+const getCandidateArtist = (candidate: LrcLibCandidate) =>
+  candidate.artist_name ?? candidate.artistName ?? "";
+
+const getCandidateLyrics = (candidate: LrcLibCandidate) =>
+  candidate.lyrics ?? candidate.plain_lyrics ?? candidate.plainLyrics ?? "";
+
+const getCandidateSyncedLyrics = (candidate: LrcLibCandidate) =>
+  candidate.synced_lyrics ?? candidate.syncedLyrics ?? [];
+
 const findBestCandidate = (items: LrcLibCandidate[], title: string, artist: string) => {
   const normalizedTitle = normalize(title);
   const normalizedArtist = normalize(artist);
@@ -30,10 +45,10 @@ const findBestCandidate = (items: LrcLibCandidate[], title: string, artist: stri
   if (!items.length) return null;
 
   return [...items].sort((left, right) => {
-    const leftTitle = normalize(left.track_name ?? "");
-    const rightTitle = normalize(right.track_name ?? "");
-    const leftArtist = normalize(left.artist_name ?? "");
-    const rightArtist = normalize(right.artist_name ?? "");
+    const leftTitle = normalize(getCandidateTitle(left));
+    const rightTitle = normalize(getCandidateTitle(right));
+    const leftArtist = normalize(getCandidateArtist(left));
+    const rightArtist = normalize(getCandidateArtist(right));
 
     const leftRank =
       Number(leftTitle === normalizedTitle) * 4 +
@@ -92,34 +107,117 @@ export const parseSyncedLyrics = (raw: unknown): SyncedLyricLine[] => {
   return [];
 };
 
-export const getLrcLibLyrics = async (title: string, artist: string) => {
-  const url = new URL("https://lrclib.net/api/search");
-  url.searchParams.set("track_name", title);
-  url.searchParams.set("artist_name", artist);
-
-  const response = await fetch(url.toString(), {
-    headers: {
-      Accept: "application/json",
-      "User-Agent": "lyrics-lib-app",
-    },
-  });
-
-  if (!response.ok) {
-    throw new Error(`LRCLIB search failed: ${response.status}`);
+const hasLyricsData = (candidate: unknown): candidate is LrcLibCandidate => {
+  if (!candidate || typeof candidate !== "object") {
+    return false;
   }
 
-  const payload = (await response.json()) as LrcLibCandidate[];
+  const data = candidate as LrcLibCandidate;
+
+  return Boolean(
+    data.lyrics ||
+      data.plain_lyrics ||
+      data.plainLyrics ||
+      data.synced_lyrics ||
+      data.syncedLyrics,
+  );
+};
+
+const buildLyricsSet = (candidate: LrcLibCandidate) => ({
+  native: getCandidateLyrics(candidate),
+  romanized: "",
+  syncedLyrics: parseSyncedLyrics(getCandidateSyncedLyrics(candidate)),
+});
+
+const requestLrcLibJson = async (url: URL) => {
+  for (let attempt = 1; attempt <= 3; attempt += 1) {
+    try {
+      const response = await fetch(url.toString(), {
+        headers: {
+          Accept: "application/json",
+          "User-Agent": "lyrics-lib-app",
+        },
+      });
+
+      if (!response.ok) {
+        const retryAfter = Number(response.headers.get("retry-after") ?? "0");
+        const waitMs = retryAfter > 0 ? retryAfter * 1000 : attempt * 800;
+
+        if (response.status === 429 || response.status >= 500) {
+          if (attempt < 3) {
+            await waitFor(waitMs);
+            continue;
+          }
+
+          return null;
+        }
+
+        return null;
+      }
+
+      return await response.json();
+    } catch {
+      if (attempt < 3) {
+        await waitFor(attempt * 1000);
+      }
+    }
+  }
+
+  return null;
+};
+
+export const getLrcLibLyrics = async (title: string, artist: string) => {
+  const exactUrl = new URL("https://lrclib.net/api/get");
+  exactUrl.searchParams.set("track_name", title);
+  exactUrl.searchParams.set("artist_name", artist);
+
+  const exactPayload = await requestLrcLibJson(exactUrl);
+
+  if (hasLyricsData(exactPayload)) {
+    return buildLyricsSet(exactPayload);
+  }
+
+  const searchUrl = new URL("https://lrclib.net/api/search");
+  searchUrl.searchParams.set("track_name", title);
+  searchUrl.searchParams.set("artist_name", artist);
+
+  const payload = await requestLrcLibJson(searchUrl);
+
+  if (!payload || !Array.isArray(payload)) {
+    return null;
+  }
+
   const candidate = findBestCandidate(payload, title, artist);
 
   if (!candidate) {
     return null;
   }
 
-  const nativeLyrics = candidate.lyrics ?? candidate.plain_lyrics ?? "";
+  return buildLyricsSet(candidate);
+};
 
-  return {
-    native: nativeLyrics,
-    romanized: "",
-    syncedLyrics: parseSyncedLyrics(candidate.synced_lyrics),
-  };
+export const searchLyrics = async (title: string, author: string): Promise<LyricsSet> => {
+  try {
+    const result = await getLrcLibLyrics(title, author);
+
+    if (!result) {
+      return {
+        native: "",
+        romanized: "",
+        syncedLyrics: [],
+      };
+    }
+
+    return {
+      native: result.native ?? "",
+      romanized: result.romanized ?? "",
+      syncedLyrics: result.syncedLyrics ?? [],
+    };
+  } catch {
+    return {
+      native: "",
+      romanized: "",
+      syncedLyrics: [],
+    };
+  }
 };

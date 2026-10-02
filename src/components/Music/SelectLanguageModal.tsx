@@ -1,14 +1,14 @@
-import type { LyricsSet } from "@/src/types/main";
+import type { LyricsLanguage, LyricsSet } from "@/src/types/main";
 import { Modal, Pressable, Text, TouchableOpacity, View } from "react-native";
 
 const LYRICS_NOT_FOUND_MESSAGE = "Letra não encontrada.";
 
 type MusicSelectLanguageModalProps = {
-    activeLyrics: keyof LyricsSet;
+    activeLyrics: LyricsLanguage;
     lyrics: Partial<LyricsSet>;
     visible: boolean;
     onClose: () => void;
-    onSelect: (language: keyof LyricsSet) => void;
+    onSelect: (language: LyricsLanguage) => void;
 };
 
 export default function MusicSelectLanguageModal({
@@ -18,9 +18,11 @@ export default function MusicSelectLanguageModal({
     onClose,
     onSelect,
 }: MusicSelectLanguageModalProps) {
-    const availableLanguages = (Object.keys(lyrics) as (keyof LyricsSet)[]).filter(
-        (language) =>
-            lyrics[language] && lyrics[language] !== LYRICS_NOT_FOUND_MESSAGE,
+    const availableLanguages: LyricsLanguage[] = (["native", "romanized"] as const).filter(
+        (language) => {
+            const value = lyrics[language];
+            return !!value && value !== LYRICS_NOT_FOUND_MESSAGE;
+        },
     );
 
     return (

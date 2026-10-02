@@ -1,5 +1,5 @@
-import { searchLyrics } from "@/src/services/geniusApi";
-import type { LyricsSet } from "@/src/types/main";
+import { searchLyrics } from "@/src/services/lrclibApi";
+import type { LyricsLanguage, LyricsSet } from "@/src/types/main";
 import { Feather } from "@expo/vector-icons";
 import { useCallback, useEffect, useState } from "react";
 import { ScrollView, Text, TouchableOpacity, View } from "react-native";
@@ -18,7 +18,7 @@ export default function MusicLyrics({ title, author }: MusicLyricsProps) {
     const [lyricsTitle, setLyricsTitle] = useState(title);
     const [lyricsAuthor, setLyricsAuthor] = useState(author);
     const [lyricsLoading, setLyricsLoading] = useState(false);
-    const [activeLyrics, setActiveLyrics] = useState<keyof LyricsSet>("native");
+    const [activeLyrics, setActiveLyrics] = useState<LyricsLanguage>("native");
     const [languageModalVisible, setLanguageModalVisible] = useState(false);
     const [searchModalVisible, setSearchModalVisible] = useState(false);
 
@@ -27,21 +27,28 @@ export default function MusicLyrics({ title, author }: MusicLyricsProps) {
         const normalizedAuthor = nextAuthor.trim();
         if (!normalizedTitle || !normalizedAuthor) return;
 
+        console.log("[MusicDetails] fetchLyrics start", {
+            title: normalizedTitle,
+            author: normalizedAuthor,
+        });
+
         setLyricsLoading(true);
         setLyricsTitle(normalizedTitle);
         setLyricsAuthor(normalizedAuthor);
         try {
             const foundLyrics = await searchLyrics(normalizedTitle, normalizedAuthor);
+            console.log("[MusicDetails] lyrics received", foundLyrics);
+
             if (foundLyrics.native) {
                 setLyrics(foundLyrics);
                 setActiveLyrics("native");
                 setSearchModalVisible(false);
             } else {
-                setLyrics({ native: LYRICS_NOT_FOUND_MESSAGE });
+                setLyrics({ native: LYRICS_NOT_FOUND_MESSAGE, romanized: "" });
             }
         } catch (error) {
-            setLyrics({ native: LYRICS_NOT_FOUND_MESSAGE });
-            console.log("Error fetching lyrics:", error);
+            setLyrics({ native: LYRICS_NOT_FOUND_MESSAGE, romanized: "" });
+            console.log("[MusicDetails] Error fetching lyrics:", error);
         } finally {
             setLyricsLoading(false);
         }
