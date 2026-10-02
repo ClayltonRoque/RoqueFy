@@ -14,6 +14,12 @@ export type Music = {
   addedAt: string;
   isDownloaded: boolean;
 };
+
+export type SyncedLyricLine = {
+  startMs: number;
+  endMs?: number;
+  text: string;
+};
  
 export type LyricsSet = {
   romanized: string;
@@ -21,6 +27,7 @@ export type LyricsSet = {
   español: string;
   русский: string;
   native: string;
+  syncedLyrics?: SyncedLyricLine[];
 };
 
 export type Playlist = {
