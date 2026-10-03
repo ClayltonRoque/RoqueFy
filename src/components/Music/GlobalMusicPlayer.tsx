@@ -5,13 +5,14 @@ import {
     playNext,
     playPrevious,
     selectQueueTrack,
+    setPlaybackPosition,
     setPlaying,
     stopPlayback,
     togglePlayback,
 } from "@/src/store/playerSlice";
 import { Feather } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
     FlatList,
     Modal,
@@ -20,23 +21,48 @@ import {
     TouchableOpacity,
     View,
 } from "react-native";
-import { PLAYER_STATES } from "react-native-youtube-iframe";
+import { PLAYER_STATES, type YoutubeIframeRef } from "react-native-youtube-iframe";
 import YoutubePlayerView from "./YoutubePlayer";
 
 export default function GlobalMusicPlayer() {
     const router = useRouter();
     const dispatch = useAppDispatch();
-    const { queue, currentIndex, isPlaying } = useAppSelector(
-        (state) => state.player,
-    );
+    const queue = useAppSelector((state) => state.player.queue);
+    const currentIndex = useAppSelector((state) => state.player.currentIndex);
+    const isPlaying = useAppSelector((state) => state.player.isPlaying);
     const [queueVisible, setQueueVisible] = useState(false);
     const [playerError, setPlayerError] = useState(false);
+    const playerRef = useRef<YoutubeIframeRef | null>(null);
     const currentMusic = queue[currentIndex];
     const videoId = currentMusic ? getYouTubeId(currentMusic.link) : null;
 
     useEffect(() => {
         setPlayerError(false);
     }, [currentMusic?.id]);
+
+    useEffect(() => {
+        if (!isPlaying || !videoId) return;
+
+        let isActive = true;
+        const updatePlaybackPosition = async () => {
+            try {
+                const currentTime = await playerRef.current?.getCurrentTime();
+                if (isActive && Number.isFinite(currentTime)) {
+                    dispatch(setPlaybackPosition(Math.round((currentTime ?? 0) * 1000)));
+                }
+            } catch {
+                // The iframe may not be ready yet; the next poll will retry.
+            }
+        };
+
+        void updatePlaybackPosition();
+        const intervalId = setInterval(() => void updatePlaybackPosition(), 500);
+
+        return () => {
+            isActive = false;
+            clearInterval(intervalId);
+        };
+    }, [dispatch, isPlaying, videoId]);
 
     if (!currentMusic) return null;
 
@@ -85,6 +111,7 @@ export default function GlobalMusicPlayer() {
                         <YoutubePlayerView
                             videoId={videoId}
                             play={isPlaying}
+                            playerRef={playerRef}
                             onChangeState={handlePlayerStateChange}
                             onError={() => {
                                 setPlayerError(true);

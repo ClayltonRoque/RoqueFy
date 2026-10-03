@@ -5,6 +5,7 @@ type PlayerState = {
   queue: Music[];
   currentIndex: number;
   isPlaying: boolean;
+  playbackPositionMs: number;
 };
 
 type PlayQueuePayload = {
@@ -17,6 +18,7 @@ const initialState: PlayerState = {
   queue: [],
   currentIndex: 0,
   isPlaying: false,
+  playbackPositionMs: 0,
 };
 
 const playerSlice = createSlice({
@@ -34,6 +36,7 @@ const playerSlice = createSlice({
             Math.min(action.payload.startIndex, state.queue.length - 1)
           );
           state.isPlaying = true;
+          state.playbackPositionMs = 0;
         }
         return;
       }
@@ -43,6 +46,7 @@ const playerSlice = createSlice({
         ? Math.max(0, Math.min(action.payload.startIndex, state.queue.length - 1))
         : 0;
       state.isPlaying = state.queue.length > 0;
+      state.playbackPositionMs = 0;
     },
     ensureCurrentMusic(state, action: PayloadAction<Music>) {
       const currentMusic = state.queue[state.currentIndex];
@@ -51,6 +55,7 @@ const playerSlice = createSlice({
       state.queue = [action.payload];
       state.currentIndex = 0;
       state.isPlaying = true;
+      state.playbackPositionMs = 0;
     },
     togglePlayback(state) {
       if (state.queue.length) state.isPlaying = !state.isPlaying;
@@ -58,10 +63,14 @@ const playerSlice = createSlice({
     setPlaying(state, action: PayloadAction<boolean>) {
       state.isPlaying = state.queue.length > 0 && action.payload;
     },
+    setPlaybackPosition(state, action: PayloadAction<number>) {
+      state.playbackPositionMs = Math.max(0, action.payload);
+    },
     playNext(state) {
       if (state.currentIndex < state.queue.length - 1) {
         state.currentIndex += 1;
         state.isPlaying = true;
+        state.playbackPositionMs = 0;
       } else {
         state.isPlaying = false;
       }
@@ -70,17 +79,20 @@ const playerSlice = createSlice({
       if (state.currentIndex > 0) {
         state.currentIndex -= 1;
         state.isPlaying = true;
+        state.playbackPositionMs = 0;
       }
     },
     selectQueueTrack(state, action: PayloadAction<number>) {
       if (action.payload < 0 || action.payload >= state.queue.length) return;
       state.currentIndex = action.payload;
       state.isPlaying = true;
+      state.playbackPositionMs = 0;
     },
     stopPlayback(state) {
       state.queue = [];
       state.currentIndex = 0;
       state.isPlaying = false;
+      state.playbackPositionMs = 0;
     },
   },
 });
@@ -91,6 +103,7 @@ export const {
   playPrevious,
   playQueue,
   selectQueueTrack,
+  setPlaybackPosition,
   setPlaying,
   stopPlayback,
   togglePlayback,

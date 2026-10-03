@@ -25,9 +25,9 @@ export default function MusicDetailScreen() {
     const viewCount = Number(params.viewCount) || 0;
     const likeCount = Number(params.likeCount) || 0;
     const commentCount = Number(params.commentCount) || 0;
+    const musicId = id || getYouTubeId(link) || link;
 
     useEffect(() => {
-        const musicId = id || getYouTubeId(link) || link;
         if (!musicId) return;
 
         dispatch(ensureCurrentMusic({
@@ -45,7 +45,7 @@ export default function MusicDetailScreen() {
             addedAt: "",
             isDownloaded: false,
         }));
-    }, [author, commentCount, dispatch, id, likeCount, link, thumbnail, title, viewCount]);
+    }, [author, commentCount, dispatch, likeCount, link, musicId, thumbnail, title, viewCount]);
 
     return (
         <View className="flex-1 bg-[#22223b]">
@@ -65,7 +65,7 @@ export default function MusicDetailScreen() {
 
             <View className="flex-1 bg-[#22223b]">
                 <View className={activeTab === "lyrics" ? "flex-1" : "hidden"}>
-                    <MusicLyrics title={title} author={author} />
+                    <MusicLyrics musicId={musicId} title={title} author={author} />
                 </View>
                 <View className={activeTab === "details" ? "flex-1" : "hidden"}>
                     <MusicDetails

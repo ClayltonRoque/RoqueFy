@@ -1,5 +1,5 @@
-import type { LyricsSet, SyncedLyricLine } from "../types/main";
 import { toRomaji } from "wanakana";
+import type { LyricsSet, SyncedLyricLine } from "../types/main";
 
 export type LrcLibCandidate = {
   track_name?: string;
