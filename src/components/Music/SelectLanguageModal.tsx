@@ -2,6 +2,13 @@ import type { LyricsLanguage, LyricsSet } from "@/src/types/main";
 import { Modal, Pressable, Text, TouchableOpacity, View } from "react-native";
 
 const LYRICS_NOT_FOUND_MESSAGE = "Letra não encontrada.";
+const LANGUAGE_LABELS: Record<LyricsLanguage, string> = {
+    native: "Native",
+    romanized: "Romaji",
+    english: "English",
+    español: "Español",
+    русский: "Русский",
+};
 
 type MusicSelectLanguageModalProps = {
     activeLyrics: LyricsLanguage;
@@ -48,7 +55,7 @@ export default function MusicSelectLanguageModal({
                             <Text
                                 className={`text-base ${activeLyrics === language ? "text-primary" : "text-white"}`}
                             >
-                                {language.charAt(0).toUpperCase() + language.slice(1)}
+                                {LANGUAGE_LABELS[language]}
                             </Text>
                         </TouchableOpacity>
                     ))}

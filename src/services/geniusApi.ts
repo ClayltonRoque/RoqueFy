@@ -1,6 +1,56 @@
 import Constants from "expo-constants";
 import { parseHTML } from "linkedom";
-import type { LyricsSet } from "../types/main";
+import type {
+  LyricsSet,
+  SupplementalLyricsLanguage,
+  SyncedLyricLine,
+} from "../types/main";
+
+type GeniusSupplementalLyrics = Pick<
+  LyricsSet,
+  "romanized" | "english" | "español" | "русский"
+> & {
+  syncedLyricsByLanguage: Partial<
+    Record<SupplementalLyricsLanguage, SyncedLyricLine[]>
+  >;
+};
+
+type GeniusHit = {
+  result: {
+    title: string;
+    url: string;
+    lyrics_state: string;
+  };
+};
+
+const emptyLyrics: GeniusSupplementalLyrics = {
+  romanized: "",
+  english: "",
+  español: "",
+  русский: "",
+  syncedLyricsByLanguage: {},
+};
+
+const attachTimestamps = (
+  lyrics: string,
+  timestamps: SyncedLyricLine[],
+): SyncedLyricLine[] => {
+  const lines = lyrics
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter((line) => line && !/^\[.*\]$/.test(line));
+
+  if (!lines.length || !timestamps.length) return [];
+
+  return lines.map((text, index) => {
+    const timeIndex =
+      lines.length === timestamps.length
+        ? index
+        : Math.round((index * (timestamps.length - 1)) / Math.max(lines.length - 1, 1));
+
+    return { ...timestamps[timeIndex], text };
+  });
+};
 
 export async function getLyricsPage(url: string): Promise<string> {
   const res = await fetch(url);
@@ -52,93 +102,73 @@ export async function getLyricsPage(url: string): Promise<string> {
 
 export async function searchLyrics(
   title: string,
-  author: string
-): Promise<LyricsSet> {
+  author: string,
+  timestamps: SyncedLyricLine[] = [],
+): Promise<GeniusSupplementalLyrics> {
   const token = Constants.expoConfig?.extra?.GENIUS_API_KEY;
-
-  const query = `${author} ${title}`.toLowerCase();
-
-  let res = {} as Response;
+  if (!token) return emptyLyrics;
 
   try {
-    res = await fetch(`https://api.genius.com/search?q=${query}`, {
+    const url = new URL("https://api.genius.com/search");
+    url.searchParams.set("q", `${author} ${title}`);
+
+    const response = await fetch(url.toString(), {
       headers: { Authorization: `Bearer ${token}` },
     });
-  } catch (error) {
-    console.error("Failed to fetch from Genius API:", error);
+    if (!response.ok) return emptyLyrics;
+
+    const data = (await response.json()) as {
+      response?: { hits?: GeniusHit[] };
+    };
+    const normalize = (value: string) =>
+      value.toLocaleLowerCase().normalize("NFKC").replace(/[^\p{L}\p{N}]/gu, "");
+    const normalizedTitle = normalize(title);
+
+    if (!normalizedTitle) return emptyLyrics;
+
+    const hits = (data.response?.hits ?? []).filter(({ result }) => {
+      if (result.lyrics_state !== "complete") return false;
+      const normalizedResultTitle = normalize(result.title);
+      return (
+        normalizedResultTitle.length > 0 &&
+        (normalizedResultTitle.includes(normalizedTitle) ||
+          normalizedTitle.includes(normalizedResultTitle))
+      );
+    });
+
+    const getTranslation = async (language: string) => {
+      const match = hits.find(({ result }) =>
+        result.title.toLocaleLowerCase().includes(language.toLocaleLowerCase()),
+      );
+      if (!match) return "";
+
+      try {
+        return await getLyricsPage(match.result.url);
+      } catch {
+        return "";
+      }
+    };
+
+    const [romanized, english, español, русский] = await Promise.all([
+      getTranslation("Romanized"),
+      getTranslation("English"),
+      getTranslation("Español"),
+      getTranslation("Русский"),
+    ]);
+
+    return {
+      romanized,
+      english,
+      español,
+      русский,
+      syncedLyricsByLanguage: {
+        romanized: attachTimestamps(romanized, timestamps),
+        english: attachTimestamps(english, timestamps),
+        español: attachTimestamps(español, timestamps),
+        русский: attachTimestamps(русский, timestamps),
+      },
+    };
+  } catch {
+    return emptyLyrics;
   }
-
-  const data = await res.json();
-
-  const normalize = (str: string) =>
-    str
-      .toLowerCase()
-      .replace(/[^a-zA-Z0-9]/g, "")
-      .trim();
-
-  const normTitle = normalize(title);
-
-  const hit = data.response.hits.filter((h: any) => {
-    const normResultTitle = normalize(h.result.title);
-
-    if (h.result.lyrics_state !== "complete") return false;
-
-    return (
-      normResultTitle.includes(normTitle) || normTitle.includes(normResultTitle)
-    );
-  });
-
-  let romanizedHit = "";
-  let englishHit = "";
-  let espanolHit = "";
-  let русскийHit = "";
-  let nativeHit = "";
-
-  const romanizedHits = hit.filter((h: any) =>
-    h.result.title.includes("Romanized")
-  );
-
-  const englishHits = hit.filter((h: any) =>
-    h.result.title.includes("English")
-  );
-
-  const РусскийHits = hit.filter((h: any) =>
-    h.result.title.includes("Русский")
-  );
-
-  const EspanolHits = hit.filter((h: any) =>
-    h.result.title.includes("Español")
-  );
-
-  const nativeHits = hit.filter((h: any) => h.result.title === title);
-
-  if (romanizedHits.length > 0) {
-    romanizedHit = await getLyricsPage(romanizedHits[0].result.url);
-  }
-
-  if (englishHits.length > 0) {
-    englishHit = await getLyricsPage(englishHits[0].result.url);
-  }
-
-  if (РусскийHits.length > 0) {
-    русскийHit = await getLyricsPage(РусскийHits[0].result.url);
-  }
-
-  if (EspanolHits.length > 0) {
-    espanolHit = await getLyricsPage(EspanolHits[0].result.url);
-  }
-
-  if (nativeHits.length > 0) {
-    nativeHit = await getLyricsPage(nativeHits[0].result.url);
-  } else {
-    nativeHit = await getLyricsPage(hit[0].result.url);
-  }
-
-  return {
-    romanized: romanizedHit,
-    english: englishHit,
-    русский: русскийHit,
-    español: espanolHit,
-    native: nativeHit,
-  };
 }

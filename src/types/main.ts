@@ -21,12 +21,17 @@ export type SyncedLyricLine = {
   text: string;
 };
 
-export type LyricsLanguage = "native" | "romanized";
+export type LyricsLanguage = "native" | "romanized" | "english" | "español" | "русский";
+export type SupplementalLyricsLanguage = Exclude<LyricsLanguage, "native">;
  
 export type LyricsSet = {
   native: string;
   romanized: string;
+  english?: string;
+  español?: string;
+  русский?: string;
   syncedLyrics?: SyncedLyricLine[];
+  syncedLyricsByLanguage?: Partial<Record<SupplementalLyricsLanguage, SyncedLyricLine[]>>;
 };
 
 export type Playlist = {
