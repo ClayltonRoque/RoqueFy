@@ -1,15 +1,14 @@
-@import "tailwindcss";
-@import "tailwindcss/theme.css";
-@import "tailwindcss/preflight.css";
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/preflight.css" layer(base);
 @import "tailwindcss/utilities.css";
+
 @import "nativewind/theme";
 
-
 @theme {
-    --font-inter: "Inter-Medium";
-    --font-inter-bold: "Inter-Bold";
-    --font-inter-light: "Inter-Light";
-    
-    --color-primary: #C116C8;
-    --color-secondary: #2a2a40;
+  --font-inter: "Inter-Medium";
+  --font-inter-bold: "Inter-Bold";
+  --font-inter-light: "Inter-Light";
+
+  --color-primary: #C116C8;
+  --color-secondary: #2a2a40;
 }

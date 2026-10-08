@@ -4,6 +4,7 @@
       "developmentClient": true
     },
     "preview": {
+      "distribution": "internal",
       "android": {
         "buildType": "apk"
       }
