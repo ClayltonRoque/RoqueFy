@@ -6,10 +6,8 @@ import { Feather } from "@expo/vector-icons";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ScrollView, Text, TouchableOpacity, View } from "react-native";
 import { toRomaji } from "wanakana";
-import MusicSelectLanguageModal from "./SelectLanguageModal";
-import MusicUpdateLyricsModal from "./UpdateLyricsModal";
-
-const LYRICS_NOT_FOUND_MESSAGE = "Letra não encontrada.";
+import SelectLanguageModal from "../Modal/SelectLanguage";
+import UpdateLyricsModal from "../Modal/UpdateLyrics";
 
 type MusicLyricsProps = {
     musicId: string;
@@ -17,47 +15,86 @@ type MusicLyricsProps = {
     author: string;
 };
 
+const LYRICS_NOT_FOUND_MESSAGE = "Letra não encontrada.";
+
+const createInitialLyrics = (native: string, romanized: string, syncedLyrics: LyricsSet["syncedLyrics"]) => ({
+    native,
+    romanized,
+    english: "",
+    español: "",
+    русский: "",
+    syncedLyrics,
+    syncedLyricsByLanguage: {},
+});
+
+const getActiveSyncedLyrics = (
+    lyrics: Partial<LyricsSet>,
+    language: LyricsLanguage,
+    hasGeniusRomanized: boolean,
+) => {
+    if (language === "native") return lyrics.syncedLyrics ?? [];
+
+    return lyrics.syncedLyricsByLanguage?.[language] ??
+        (language === "romanized" && !hasGeniusRomanized ? lyrics.syncedLyrics ?? [] : []);
+};
+
+const getActiveLineIndex = (
+    lines: NonNullable<LyricsSet["syncedLyrics"]>,
+    isCurrentTrack: boolean,
+    playbackPositionMs: number,
+) => {
+    if (!isCurrentTrack || !lines.length) return -1;
+
+    return lines.reduce(
+        (activeIndex, line, index) =>
+            line.startMs <= playbackPositionMs ? index : activeIndex,
+        -1,
+    );
+};
+
 export default function MusicLyrics({ musicId, title, author }: MusicLyricsProps) {
     const queue = useAppSelector((state) => state.player.queue);
     const currentIndex = useAppSelector((state) => state.player.currentIndex);
     const playbackPositionMs = useAppSelector((state) => state.player.playbackPositionMs);
+
     const [lyrics, setLyrics] = useState<Partial<LyricsSet>>({});
     const [lyricsTitle, setLyricsTitle] = useState(title);
     const [lyricsAuthor, setLyricsAuthor] = useState(author);
     const [lyricsLoading, setLyricsLoading] = useState(false);
+
     const [hasGeniusRomanized, setHasGeniusRomanized] = useState(false);
     const [activeLyrics, setActiveLyrics] = useState<LyricsLanguage>("native");
     const [languageModalVisible, setLanguageModalVisible] = useState(false);
     const [searchModalVisible, setSearchModalVisible] = useState(false);
+
     const lyricsScrollRef = useRef<ScrollView>(null);
     const lyricLineOffsets = useRef<number[]>([]);
 
     const fetchLyrics = useCallback(async (nextTitle: string, nextAuthor: string) => {
         const normalizedTitle = nextTitle.trim();
         const normalizedAuthor = nextAuthor.trim();
+
         if (!normalizedTitle || !normalizedAuthor) return;
 
         setLyricsLoading(true);
         setLyricsTitle(normalizedTitle);
         setLyricsAuthor(normalizedAuthor);
+
         try {
-            const lrcLibLyrics = await searchLrcLibLyrics(normalizedTitle, normalizedAuthor);
-            const initialLyrics = {
-                native: lrcLibLyrics.native,
-                romanized: lrcLibLyrics.romanized,
-                english: "",
-                español: "",
-                русский: "",
-                syncedLyrics: lrcLibLyrics.syncedLyrics,
-                syncedLyricsByLanguage: {},
-            };
+            const { native, romanized, syncedLyrics } = await searchLrcLibLyrics(
+                normalizedTitle,
+                normalizedAuthor,
+            );
+
+            const initialLyrics = createInitialLyrics(native, romanized, syncedLyrics);
 
             setLyrics({
                 ...initialLyrics,
-                native: initialLyrics.native || LYRICS_NOT_FOUND_MESSAGE,
+                native: native || LYRICS_NOT_FOUND_MESSAGE,
             });
             setHasGeniusRomanized(false);
-            if (initialLyrics.native) {
+
+            if (native) {
                 setActiveLyrics("native");
                 setSearchModalVisible(false);
             }
@@ -66,8 +103,9 @@ export default function MusicLyrics({ musicId, title, author }: MusicLyricsProps
             const geniusLyrics = await searchGeniusLyrics(
                 normalizedTitle,
                 normalizedAuthor,
-                lrcLibLyrics.syncedLyrics ?? [],
+                syncedLyrics ?? [],
             );
+
             setLyrics((currentLyrics) => ({
                 ...currentLyrics,
                 romanized: geniusLyrics.romanized || currentLyrics.romanized || "",
@@ -76,6 +114,7 @@ export default function MusicLyrics({ musicId, title, author }: MusicLyricsProps
                 русский: geniusLyrics.русский || "",
                 syncedLyricsByLanguage: geniusLyrics.syncedLyricsByLanguage,
             }));
+
             setHasGeniusRomanized(Boolean(geniusLyrics.romanized));
         } catch {
             setLyrics({ native: LYRICS_NOT_FOUND_MESSAGE, romanized: "" });
@@ -93,22 +132,20 @@ export default function MusicLyrics({ musicId, title, author }: MusicLyricsProps
     }, [author, fetchLyrics, title]);
 
     const currentLyrics = lyrics[activeLyrics];
+
     const isLyricsNotFound = lyrics.native === LYRICS_NOT_FOUND_MESSAGE;
+
     const isCurrentTrack = queue[currentIndex]?.id === musicId;
-    const syncedLyrics = lyrics.syncedLyrics ?? [];
-    const activeSyncedLyrics =
-        activeLyrics === "native"
-            ? syncedLyrics
-            : lyrics.syncedLyricsByLanguage?.[activeLyrics] ??
-            (activeLyrics === "romanized" && !hasGeniusRomanized ? syncedLyrics : []);
+
+    const activeSyncedLyrics = getActiveSyncedLyrics(lyrics, activeLyrics, hasGeniusRomanized);
+
     const shouldRomanizeSyncedLines = activeLyrics === "romanized" && !hasGeniusRomanized;
-    const activeLineIndex = isCurrentTrack && activeSyncedLyrics.length
-        ? activeSyncedLyrics.reduce(
-            (activeIndex, line, index) =>
-                line.startMs <= playbackPositionMs ? index : activeIndex,
-            -1,
-        )
-        : -1;
+
+    const activeLineIndex = getActiveLineIndex(
+        activeSyncedLyrics,
+        isCurrentTrack,
+        playbackPositionMs,
+    );
 
     useEffect(() => {
         const lineOffset = lyricLineOffsets.current[activeLineIndex];
@@ -175,7 +212,7 @@ export default function MusicLyrics({ musicId, title, author }: MusicLyricsProps
                 </View>
             </ScrollView>
 
-            <MusicSelectLanguageModal
+            <SelectLanguageModal
                 activeLyrics={activeLyrics}
                 lyrics={lyrics}
                 onClose={() => setLanguageModalVisible(false)}
@@ -185,7 +222,7 @@ export default function MusicLyrics({ musicId, title, author }: MusicLyricsProps
                 }}
                 visible={languageModalVisible}
             />
-            <MusicUpdateLyricsModal
+            <UpdateLyricsModal
                 author={lyricsAuthor}
                 loading={lyricsLoading}
                 onClose={() => setSearchModalVisible(false)}

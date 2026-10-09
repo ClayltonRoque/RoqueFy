@@ -1,7 +1,4 @@
-import {
-    musicDetailsFromRouteParams,
-    musicToRouteParams,
-} from "@/src/services/musicNavigation";
+import { musicToRouteParams } from "@/src/services/musicNavigation";
 import { getYouTubeId } from "@/src/services/youtubeApi";
 import { useAppDispatch, useAppSelector } from "@/src/store/hooks";
 import {
@@ -13,12 +10,10 @@ import {
     stopPlayback,
     togglePlayback,
 } from "@/src/store/playerSlice";
-import { useGlobalSearchParams, usePathname, useRouter } from "expo-router";
+import { usePathname, useRouter } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Text, View, useWindowDimensions } from "react-native";
 import Animated, {
-    FadeInDown,
-    FadeOutDown,
     interpolate,
     interpolateColor,
     useAnimatedStyle,
@@ -26,20 +21,19 @@ import Animated, {
     withSpring,
 } from "react-native-reanimated";
 import { PLAYER_STATES, type YoutubeIframeRef } from "react-native-youtube-iframe";
-import MusicDetailPanel, {
-    MusicDetailHeader,
-    type ActiveTab,
-} from "./MusicDetailPanel";
-import MusicPlayerCard from "./MusicPlayerCard";
-import PlayerControls from "./PlayerControls";
-import PlayerQueueModal from "./PlayerQueueModal";
-import YoutubePlayerView from "./YoutubePlayer";
+import PlayerQueueModal from "../Modal/PlayerQueue";
+import YoutubePlayerView from "../YoutubePlayer";
+import {
+    MUSIC_DETAIL_HEADER_HEIGHT,
+    MUSIC_EXPANDED_PLAYER_HEIGHT,
+} from "../musicLayout";
+import PlayerCard from "./Card";
+import PlayerControls from "./Controls";
 
-export default function GlobalMusicPlayer() {
+export default function MusicPlayerHost() {
     const router = useRouter();
     const pathname = usePathname();
     const isDetailsRoute = pathname.startsWith("/music/");
-    const params = useGlobalSearchParams();
     const dispatch = useAppDispatch();
     const queue = useAppSelector((state) => state.player.queue);
     const currentIndex = useAppSelector((state) => state.player.currentIndex);
@@ -48,15 +42,12 @@ export default function GlobalMusicPlayer() {
     const playerRef = useRef<YoutubeIframeRef | null>(null);
     const [queueVisible, setQueueVisible] = useState(false);
     const [playerError, setPlayerError] = useState(false);
-    const [activeTab, setActiveTab] = useState<ActiveTab>("lyrics");
     const expansion = useSharedValue(isDetailsRoute ? 1 : 0);
 
-    const music = musicDetailsFromRouteParams(params);
     const currentMusic = queue[currentIndex];
     const displayMusic = currentMusic;
     const videoId = currentMusic ? getYouTubeId(currentMusic.link) : null;
     const hasPlayerSession = Boolean(currentMusic);
-    const detailMusic = currentMusic?.id === music.id ? currentMusic : music;
     const miniPlayerWidth = 216;
     const miniPlayerHeight = 192;
     const miniPlayerLeft = Math.max(0, windowWidth - miniPlayerWidth - 12);
@@ -65,9 +56,17 @@ export default function GlobalMusicPlayer() {
     const containerStyle = useAnimatedStyle(() => ({
         position: "absolute",
         left: interpolate(expansion.value, [0, 1], [miniPlayerLeft, 0]),
-        top: interpolate(expansion.value, [0, 1], [miniPlayerTop, 0]),
+        top: interpolate(
+            expansion.value,
+            [0, 1],
+            [miniPlayerTop, MUSIC_DETAIL_HEADER_HEIGHT]
+        ),
         width: interpolate(expansion.value, [0, 1], [miniPlayerWidth, windowWidth]),
-        height: interpolate(expansion.value, [0, 1], [miniPlayerHeight, windowHeight]),
+        height: interpolate(
+            expansion.value,
+            [0, 1],
+            [miniPlayerHeight, MUSIC_EXPANDED_PLAYER_HEIGHT]
+        ),
         borderRadius: interpolate(expansion.value, [0, 1], [12, 0]),
         borderWidth: interpolate(expansion.value, [0, 1], [1, 0]),
         borderColor: "rgba(255,255,255,0.15)",
@@ -110,10 +109,6 @@ export default function GlobalMusicPlayer() {
     }, [displayMusic?.id]);
 
     useEffect(() => {
-        if (isDetailsRoute) setActiveTab("lyrics");
-    }, [isDetailsRoute, music.id]);
-
-    useEffect(() => {
         if (!isPlaying || !videoId) return;
 
         let isActive = true;
@@ -150,14 +145,8 @@ export default function GlobalMusicPlayer() {
     }
 
     return (
-        <Animated.View style={containerStyle}>
-            <MusicDetailHeader
-                expanded={isDetailsRoute}
-                expansion={expansion}
-                onBack={() => router.back()}
-            />
-
-            <MusicPlayerCard
+        <Animated.View pointerEvents="box-none" style={containerStyle}>
+            <PlayerCard
                 music={displayMusic}
                 expanded={isDetailsRoute}
                 expansion={expansion}
@@ -198,29 +187,7 @@ export default function GlobalMusicPlayer() {
                     onNext={() => dispatch(playNext())}
                     onOpenQueue={() => setQueueVisible(true)}
                 />
-            </MusicPlayerCard>
-
-            {isDetailsRoute ? (
-                <Animated.View
-                    className="flex-1"
-                    entering={FadeInDown.duration(300)}
-                    exiting={FadeOutDown.duration(180)}
-                >
-                    <MusicDetailPanel
-                        expanded
-                        activeTab={activeTab}
-                        musicId={detailMusic.id}
-                        title={detailMusic.title}
-                        author={detailMusic.author}
-                        link={detailMusic.link}
-                        thumbnail={detailMusic.thumbnail}
-                        viewCount={detailMusic.viewCount}
-                        likeCount={detailMusic.likeCount}
-                        commentCount={detailMusic.commentCount}
-                        onChangeTab={setActiveTab}
-                    />
-                </Animated.View>
-            ) : null}
+            </PlayerCard>
 
             <PlayerQueueModal
                 queue={queue}

@@ -1,4 +1,4 @@
-import GlobalMusicPlayer from "@/src/components/Music/GlobalMusicPlayer";
+import MusicPlayerHost from "@/src/components/Music/Player/Index";
 import { DarkTheme } from "@/src/shared/themes/DarkTheme";
 import { useFonts } from 'expo-font';
 import { Stack } from "expo-router";
@@ -35,11 +35,10 @@ export default function RootLayout() {
         <SafeAreaView style={{ flex: 1 }}>
           <View style={{ flex: 1 }}>
             <Stack screenOptions={{ headerShown: false }} />
-            <GlobalMusicPlayer />
+            <MusicPlayerHost />
           </View>
         </SafeAreaView>
       </SafeAreaProvider>
     </Provider>
   );
 }
-
