@@ -2,6 +2,7 @@ import YoutubePlayer, {
     type PLAYER_STATES,
     type YoutubeIframeRef,
 } from "react-native-youtube-iframe";
+import { memo } from "react";
 
 type YoutubePlayerViewProps = {
     videoId: string;
@@ -11,7 +12,7 @@ type YoutubePlayerViewProps = {
     playerRef: React.MutableRefObject<YoutubeIframeRef | null>;
 };
 
-export default function YoutubePlayerView({
+function YoutubePlayerView({
     videoId,
     play,
     onChangeState,
@@ -31,3 +32,5 @@ export default function YoutubePlayerView({
         />
     );
 }
+
+export default memo(YoutubePlayerView);
