@@ -1,17 +1,26 @@
-import { useAppSelector } from "@/src/store/hooks";
-import { Feather } from "@expo/vector-icons";
-import { useRouter } from "expo-router";
-import { Text, TouchableOpacity, View } from "react-native";
 import {
     MUSIC_DETAIL_HEADER_HEIGHT,
     MUSIC_EXPANDED_PLAYER_HEIGHT,
 } from "@/src/components/Music/musicLayout";
+import LyricsScreen from "@/src/components/Music/Screen/Lyrics";
+import { musicDetailsFromRouteParams } from "@/src/services/musicNavigation";
+import { useAppSelector } from "@/src/store/hooks";
+import { Feather } from "@expo/vector-icons";
+import { useLocalSearchParams, useRouter } from "expo-router";
+import { Text, TouchableOpacity, View } from "react-native";
 
 export default function MusicDetailScreen() {
     const router = useRouter();
+    const params = useLocalSearchParams();
+    const routeMusic = musicDetailsFromRouteParams(params);
+    const currentMusic = useAppSelector(
+        (state) => state.player.queue[state.player.currentIndex]
+    );
     const hasCurrentMusic = useAppSelector(
         (state) => Boolean(state.player.queue[state.player.currentIndex])
     );
+    const music =
+        currentMusic?.id === routeMusic.id ? currentMusic : routeMusic;
 
     return (
         <View className="flex-1 bg-[#22223b]">
@@ -36,6 +45,11 @@ export default function MusicDetailScreen() {
                 style={{
                     height: hasCurrentMusic ? MUSIC_EXPANDED_PLAYER_HEIGHT : 0,
                 }}
+            />
+            <LyricsScreen
+                musicId={music.id}
+                title={music.title}
+                author={music.author}
             />
         </View>
     );
