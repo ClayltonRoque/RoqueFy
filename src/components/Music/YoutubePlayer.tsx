@@ -7,6 +7,7 @@ import { memo } from "react";
 type YoutubePlayerViewProps = {
     videoId: string;
     play: boolean;
+    playbackRate: number;
     onChangeState: (state: PLAYER_STATES) => void;
     onError: () => void;
     playerRef: React.MutableRefObject<YoutubeIframeRef | null>;
@@ -15,6 +16,7 @@ type YoutubePlayerViewProps = {
 function YoutubePlayerView({
     videoId,
     play,
+    playbackRate,
     onChangeState,
     onError,
     playerRef,
@@ -26,6 +28,7 @@ function YoutubePlayerView({
             videoId={videoId}
             ref={playerRef}
             play={play}
+            playbackRate={playbackRate}
             initialPlayerParams={{ controls: false, preventFullScreen: true }}
             onChangeState={onChangeState}
             onError={onError}

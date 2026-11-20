@@ -5,6 +5,7 @@ import YoutubePlayerView from "../YoutubePlayer";
 type PlayerVideoProps = {
     videoId: string | null;
     isPlaying: boolean;
+    playbackRate: number;
     playerError: boolean;
     playerRef: React.MutableRefObject<YoutubeIframeRef | null>;
     onChangeState: (state: PLAYER_STATES) => void;
@@ -14,6 +15,7 @@ type PlayerVideoProps = {
 export default function PlayerVideo({
     videoId,
     isPlaying,
+    playbackRate,
     playerError,
     playerRef,
     onChangeState,
@@ -25,6 +27,7 @@ export default function PlayerVideo({
                 <YoutubePlayerView
                     videoId={videoId}
                     play={isPlaying}
+                    playbackRate={playbackRate}
                     playerRef={playerRef}
                     onChangeState={onChangeState}
                     onError={onError}

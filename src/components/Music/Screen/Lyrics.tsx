@@ -3,7 +3,7 @@ import { searchLyrics as searchLrcLibLyrics } from "@/src/services/lrclibApi";
 import { useAppSelector } from "@/src/store/hooks";
 import type { LyricsLanguage, LyricsSet } from "@/src/types/main";
 import { Feather } from "@expo/vector-icons";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useRef, useState } from "react";
 import { ScrollView, Text, TouchableOpacity, View } from "react-native";
 import { toRomaji } from "wanakana";
 import SelectLanguageModal from "../Modal/SelectLanguage";
@@ -16,6 +16,11 @@ type MusicLyricsProps = {
 };
 
 const LYRICS_NOT_FOUND_MESSAGE = "Letra não encontrada.";
+
+const formatPlaybackTime = (milliseconds: number) => {
+    const totalSeconds = Math.floor(Math.max(0, milliseconds) / 1000);
+    return `${Math.floor(totalSeconds / 60)}:${String(totalSeconds % 60).padStart(2, "0")}`;
+};
 
 const createInitialLyrics = (native: string, romanized: string, syncedLyrics: LyricsSet["syncedLyrics"]) => ({
     native,
@@ -52,7 +57,7 @@ const getActiveLineIndex = (
     );
 };
 
-export default function MusicLyrics({ musicId, title, author }: MusicLyricsProps) {
+function MusicLyrics({ musicId, title, author }: MusicLyricsProps) {
     const queue = useAppSelector((state) => state.player.queue);
     const currentIndex = useAppSelector((state) => state.player.currentIndex);
     const playbackPositionMs = useAppSelector((state) => state.player.playbackPositionMs);
@@ -155,32 +160,39 @@ export default function MusicLyrics({ musicId, title, author }: MusicLyricsProps
     }, [activeLineIndex]);
 
     return (
-        <View className="flex-1 px-4 py-5">
+        <View className="flex-1 px-4 pt-3">
+            <View className="mb-2 w-full flex-row items-center justify-between">
+                <Text className="text-xs font-bold uppercase tracking-[2px] text-white/55">
+                    Letra
+                </Text>
+                <TouchableOpacity
+                    accessibilityLabel="Selecionar idioma da letra"
+                    className="flex-row items-center gap-2 rounded-full bg-[#2a2a40] px-3 py-2"
+                    onPress={() => setLanguageModalVisible(true)}
+                >
+                    <Feather name="globe" size={15} color="#d84bdd" />
+                    <Text className="text-xs text-white">{activeLyrics}</Text>
+                </TouchableOpacity>
+            </View>
             <ScrollView ref={lyricsScrollRef} className="flex-1 w-full">
-                <View className="items-center px-2">
-                    <View className="w-full flex-row items-center justify-end">
-                        <TouchableOpacity
-                            accessibilityLabel="Selecionar idioma da letra"
-                            className="flex-row items-center gap-2 rounded-md bg-[#2a2a40] px-3 py-2"
-                            onPress={() => setLanguageModalVisible(true)}
-                        >
-                            <Feather name="globe" size={16} color="#fff" />
-                            <Text className="text-sm text-white">{activeLyrics}</Text>
-                        </TouchableOpacity>
-                    </View>
-                    <Text className="my-4 text-center text-[22px] font-bold text-white">
-                        {lyricsTitle}
-                    </Text>
+                <View className="items-center gap-2 px-1 pb-4 pt-2">
                     {lyricsLoading ? (
                         <Text className="px-3 pb-2 text-center text-xl leading-6 text-[#ccc]">
                             Buscando letra...
                         </Text>
                     ) : activeSyncedLyrics.length ? (
-                        <View className="w-full items-center px-3 pb-2">
+                        <View className="w-full items-center">
                             {activeSyncedLyrics.map((line, index) => (
-                                <Text
+                                <View
                                     key={`${line.startMs}-${index}`}
-                                    className={`py-1 text-center text-xl leading-7 ${index === activeLineIndex ? "font-bold text-white" : "text-[#999]"}`}
+                                    className={`w-full flex-row items-center justify-center rounded-xl px-2 py-2 ${index === activeLineIndex ? "border-l-2 border-primary bg-primary/15" : ""}`}
+                                    style={index === activeLineIndex ? {
+                                        position: "relative",
+                                        shadowColor: "#c116c8",
+                                        shadowOpacity: 0.45,
+                                        shadowRadius: 12,
+                                        elevation: 5,
+                                    } : undefined}
                                     onLayout={(event) => {
                                         lyricLineOffsets.current[index] = event.nativeEvent.layout.y;
                                         if (index === activeLineIndex) {
@@ -191,12 +203,41 @@ export default function MusicLyrics({ musicId, title, author }: MusicLyricsProps
                                         }
                                     }}
                                 >
-                                    {shouldRomanizeSyncedLines ? toRomaji(line.text) : line.text}
-                                </Text>
+                                    <Text
+                                        className={`flex-1 text-center text-xl leading-7 ${index === activeLineIndex ? "font-bold text-white" : "text-white/35"}`}
+                                        style={index === activeLineIndex ? {
+                                            paddingHorizontal: 52,
+                                            textShadowColor: "#d84bdd",
+                                            textShadowRadius: 12,
+                                        } : undefined}
+                                    >
+                                        {shouldRomanizeSyncedLines ? toRomaji(line.text) : line.text}
+                                    </Text>
+                                    {index === activeLineIndex ? (
+                                        <View
+                                            style={{
+                                                position: "absolute",
+                                                right: 8,
+                                                minWidth: 48,
+                                                alignItems: "center",
+                                                borderRadius: 999,
+                                                borderWidth: 1,
+                                                borderColor: "#d84bdd",
+                                                backgroundColor: "#2b1938",
+                                                paddingHorizontal: 8,
+                                                paddingVertical: 5,
+                                            }}
+                                        >
+                                            <Text style={{ color: "#fff", fontSize: 12, fontWeight: "700" }}>
+                                                {formatPlaybackTime(playbackPositionMs)}
+                                            </Text>
+                                        </View>
+                                    ) : null}
+                                </View>
                             ))}
                         </View>
                     ) : (
-                        <Text className="px-3 pb-2 text-center text-xl leading-6 text-[#ccc]">
+                        <Text className="px-3 pb-2 pt-8 text-center text-lg leading-7 text-white/55">
                             {currentLyrics || "Letra não disponível."}
                         </Text>
                     )}
@@ -233,3 +274,5 @@ export default function MusicLyrics({ musicId, title, author }: MusicLyricsProps
         </View>
     );
 }
+
+export default memo(MusicLyrics);

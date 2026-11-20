@@ -1,6 +1,8 @@
 import { useAppDispatch } from "@/src/store/hooks";
 import {
     playNext,
+    selectQueueTrack,
+    setPlaybackDuration,
     setPlaybackPosition,
     setPlaying,
 } from "@/src/store/playerSlice";
@@ -14,26 +16,43 @@ type UsePlayerPlaybackProps = {
     musicId: string;
     videoId: string | null;
     isPlaying: boolean;
+    queueLength: number;
+    currentIndex: number;
+    shuffleEnabled: boolean;
+    seekRequestId: number;
+    playbackPositionMs: number;
 };
 
 export default function usePlayerPlayback({
     musicId,
     videoId,
     isPlaying,
+    queueLength,
+    currentIndex,
+    shuffleEnabled,
+    seekRequestId,
+    playbackPositionMs,
 }: UsePlayerPlaybackProps) {
     const dispatch = useAppDispatch();
     const playerRef = useRef<YoutubeIframeRef | null>(null);
+    const lastSeekRequestId = useRef(0);
     const [playerError, setPlayerError] = useState(false);
 
     const handleStateChange = useCallback((state: PLAYER_STATES) => {
         if (state === PLAYER_STATES.ENDED) {
-            dispatch(playNext());
+            if (shuffleEnabled && queueLength > 1) {
+                const nextIndices = Array.from({ length: queueLength }, (_, index) => index)
+                    .filter((index) => index !== currentIndex);
+                dispatch(selectQueueTrack(nextIndices[Math.floor(Math.random() * nextIndices.length)]));
+            } else {
+                dispatch(playNext());
+            }
         } else if (state === PLAYER_STATES.PLAYING) {
             dispatch(setPlaying(true));
         } else if (state === PLAYER_STATES.PAUSED) {
             dispatch(setPlaying(false));
         }
-    }, [dispatch]);
+    }, [currentIndex, dispatch, queueLength, shuffleEnabled]);
 
     const handleError = useCallback(() => {
         setPlayerError(true);
@@ -45,22 +64,47 @@ export default function usePlayerPlayback({
     }, [musicId]);
 
     useEffect(() => {
-        if (!isPlaying || !videoId) return;
+        if (
+            !videoId ||
+            seekRequestId === 0 ||
+            seekRequestId === lastSeekRequestId.current
+        ) {
+            return;
+        }
+        lastSeekRequestId.current = seekRequestId;
+        playerRef.current?.seekTo(playbackPositionMs / 1000, true);
+    }, [playbackPositionMs, seekRequestId, videoId]);
+
+    useEffect(() => {
+        if (!videoId) return;
 
         let isActive = true;
-        const updatePlaybackPosition = async () => {
+        const updatePlaybackDetails = async () => {
             try {
-                const currentTime = await playerRef.current?.getCurrentTime();
-                if (isActive && Number.isFinite(currentTime)) {
-                    dispatch(setPlaybackPosition(Math.round((currentTime ?? 0) * 1000)));
+                const player = playerRef.current;
+                if (!player) return;
+
+                const duration = await player.getDuration();
+                if (isActive && Number.isFinite(duration) && duration > 0) {
+                    dispatch(setPlaybackDuration(Math.round(duration * 1000)));
+                }
+
+                if (isPlaying) {
+                    const currentTime = await player.getCurrentTime();
+                    if (isActive && Number.isFinite(currentTime)) {
+                        dispatch(setPlaybackPosition(Math.round(currentTime * 1000)));
+                    }
                 }
             } catch {
                 // The iframe may not be ready yet; the next poll will retry.
             }
         };
 
-        void updatePlaybackPosition();
-        const intervalId = setInterval(() => void updatePlaybackPosition(), 500);
+        void updatePlaybackDetails();
+        const intervalId = setInterval(
+            () => void updatePlaybackDetails(),
+            isPlaying ? 500 : 1500,
+        );
 
         return () => {
             isActive = false;

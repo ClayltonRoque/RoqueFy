@@ -18,6 +18,15 @@ import usePlayerLayout from "./usePlayerLayout";
 import usePlayerPlayback from "./usePlayerPlayback";
 import PlayerVideo from "./Video";
 
+const HIDDEN_PLAYER_STYLE = {
+    position: "absolute" as const,
+    left: -1000,
+    top: 0,
+    width: 216,
+    height: 192,
+    opacity: 0,
+};
+
 export default function MusicPlayerHost() {
     const router = useRouter();
     const isDetailsRoute = usePathname().startsWith("/music/");
@@ -25,6 +34,10 @@ export default function MusicPlayerHost() {
     const queue = useAppSelector((state) => state.player.queue);
     const currentIndex = useAppSelector((state) => state.player.currentIndex);
     const isPlaying = useAppSelector((state) => state.player.isPlaying);
+    const playbackRate = useAppSelector((state) => state.player.playbackRate);
+    const shuffleEnabled = useAppSelector((state) => state.player.shuffleEnabled);
+    const seekRequestId = useAppSelector((state) => state.player.seekRequestId);
+    const playbackPositionMs = useAppSelector((state) => state.player.playbackPositionMs);
     const currentMusic = queue[currentIndex];
     const videoId = currentMusic ? getYouTubeId(currentMusic.link) : null;
 
@@ -39,6 +52,11 @@ export default function MusicPlayerHost() {
         musicId: currentMusic?.id ?? "",
         videoId,
         isPlaying,
+        queueLength: queue.length,
+        currentIndex,
+        shuffleEnabled,
+        seekRequestId,
+        playbackPositionMs,
     });
 
     const [queueVisible, setQueueVisible] = useState(false);
@@ -55,11 +73,26 @@ export default function MusicPlayerHost() {
         setQueueVisible(false);
     }
 
+    function handleNextTrack() {
+        if (shuffleEnabled && queue.length > 1) {
+            const candidates = queue
+                .map((_, index) => index)
+                .filter((index) => index !== currentIndex);
+            const nextIndex = candidates[Math.floor(Math.random() * candidates.length)];
+            if (nextIndex !== undefined) dispatch(selectQueueTrack(nextIndex));
+            return;
+        }
+        dispatch(playNext());
+    }
+
     return (
-        <Animated.View pointerEvents="box-none" style={containerStyle}>
+        <Animated.View
+            pointerEvents={isDetailsRoute ? "none" : "box-none"}
+            style={isDetailsRoute ? HIDDEN_PLAYER_STYLE : containerStyle}
+        >
             <PlayerCard
                 music={currentMusic}
-                expanded={isDetailsRoute}
+                expanded={false}
                 expansion={expansion}
                 onOpenDetails={() =>
                     router.push({
@@ -72,6 +105,7 @@ export default function MusicPlayerHost() {
                 <PlayerVideo
                     videoId={videoId}
                     isPlaying={isPlaying}
+                    playbackRate={playbackRate}
                     playerError={playerError}
                     playerRef={playerRef}
                     onChangeState={handleStateChange}
@@ -83,7 +117,7 @@ export default function MusicPlayerHost() {
                     queueLength={queue.length}
                     onPrevious={() => dispatch(playPrevious())}
                     onTogglePlayback={() => dispatch(togglePlayback())}
-                    onNext={() => dispatch(playNext())}
+                    onNext={handleNextTrack}
                     onOpenQueue={() => setQueueVisible(true)}
                 />
             </PlayerCard>

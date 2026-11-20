@@ -6,6 +6,11 @@ type PlayerState = {
   currentIndex: number;
   isPlaying: boolean;
   playbackPositionMs: number;
+  playbackDurationMs: number;
+  playbackRate: number;
+  shuffleEnabled: boolean;
+  repeatEnabled: boolean;
+  seekRequestId: number;
 };
 
 type PlayQueuePayload = {
@@ -19,6 +24,11 @@ const initialState: PlayerState = {
   currentIndex: 0,
   isPlaying: false,
   playbackPositionMs: 0,
+  playbackDurationMs: 0,
+  playbackRate: 1,
+  shuffleEnabled: false,
+  repeatEnabled: false,
+  seekRequestId: 0,
 };
 
 const playerSlice = createSlice({
@@ -37,6 +47,7 @@ const playerSlice = createSlice({
           );
           state.isPlaying = true;
           state.playbackPositionMs = 0;
+          state.playbackDurationMs = 0;
         }
         return;
       }
@@ -47,6 +58,7 @@ const playerSlice = createSlice({
         : 0;
       state.isPlaying = state.queue.length > 0;
       state.playbackPositionMs = 0;
+      state.playbackDurationMs = 0;
     },
     ensureCurrentMusic(state, action: PayloadAction<Music>) {
       const currentMusic = state.queue[state.currentIndex];
@@ -56,6 +68,7 @@ const playerSlice = createSlice({
       state.currentIndex = 0;
       state.isPlaying = true;
       state.playbackPositionMs = 0;
+      state.playbackDurationMs = 0;
     },
     togglePlayback(state) {
       if (state.queue.length) state.isPlaying = !state.isPlaying;
@@ -66,11 +79,33 @@ const playerSlice = createSlice({
     setPlaybackPosition(state, action: PayloadAction<number>) {
       state.playbackPositionMs = Math.max(0, action.payload);
     },
+    setPlaybackDuration(state, action: PayloadAction<number>) {
+      state.playbackDurationMs = Math.max(0, action.payload);
+    },
+    setPlaybackRate(state, action: PayloadAction<number>) {
+      state.playbackRate = action.payload;
+    },
+    toggleShuffle(state) {
+      state.shuffleEnabled = !state.shuffleEnabled;
+    },
+    toggleRepeat(state) {
+      state.repeatEnabled = !state.repeatEnabled;
+    },
+    requestSeek(state, action: PayloadAction<number>) {
+      state.playbackPositionMs = Math.max(0, action.payload);
+      state.seekRequestId += 1;
+    },
     playNext(state) {
       if (state.currentIndex < state.queue.length - 1) {
         state.currentIndex += 1;
         state.isPlaying = true;
         state.playbackPositionMs = 0;
+        state.playbackDurationMs = 0;
+      } else if (state.repeatEnabled && state.queue.length > 0) {
+        state.currentIndex = 0;
+        state.isPlaying = true;
+        state.playbackPositionMs = 0;
+        state.playbackDurationMs = 0;
       } else {
         state.isPlaying = false;
       }
@@ -80,6 +115,7 @@ const playerSlice = createSlice({
         state.currentIndex -= 1;
         state.isPlaying = true;
         state.playbackPositionMs = 0;
+        state.playbackDurationMs = 0;
       }
     },
     selectQueueTrack(state, action: PayloadAction<number>) {
@@ -87,12 +123,14 @@ const playerSlice = createSlice({
       state.currentIndex = action.payload;
       state.isPlaying = true;
       state.playbackPositionMs = 0;
+      state.playbackDurationMs = 0;
     },
     stopPlayback(state) {
       state.queue = [];
       state.currentIndex = 0;
       state.isPlaying = false;
       state.playbackPositionMs = 0;
+      state.playbackDurationMs = 0;
     },
   },
 });
@@ -102,10 +140,15 @@ export const {
   playNext,
   playPrevious,
   playQueue,
+  requestSeek,
+  setPlaybackDuration,
   selectQueueTrack,
   setPlaybackPosition,
+  setPlaybackRate,
   setPlaying,
   stopPlayback,
+  toggleRepeat,
+  toggleShuffle,
   togglePlayback,
 } = playerSlice.actions;
 

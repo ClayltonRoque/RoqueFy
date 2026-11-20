@@ -22,11 +22,12 @@ export default function MusicDownloadButton({ link }: DownloadButtonProps) {
 
     return (
         <TouchableOpacity
-            className="flex-1 items-center justify-center gap-1 py-3"
+            accessibilityLabel="Baixar música"
+            className="flex-1 items-center justify-center gap-1 py-2"
             onPress={handleDownload}
         >
-            <Feather name="download" size={22} color="#fff" />
-            <Text className="text-xs text-white">Baixar</Text>
+            <Feather name="download" size={20} color="#b8b8c7" />
+            <Text className="text-xs text-white/65">Baixar</Text>
         </TouchableOpacity>
     );
 }
