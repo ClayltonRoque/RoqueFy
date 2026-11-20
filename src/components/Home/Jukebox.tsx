@@ -3,7 +3,6 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   FlatList,
   Pressable,
-  StyleSheet,
   Text,
   useWindowDimensions,
   View,
@@ -47,11 +46,18 @@ export default function Jukebox({ musics, onMusicPress }: JukeboxProps) {
   }
 
   return (
-    <View style={styles.container}>
-      <Text style={styles.title}>JukeBox</Text>
+    <View className="w-full items-center">
+      <Text className="mb-5 ml-1 self-start text-xl font-bold text-white">
+        JukeBox
+      </Text>
       {pages.length === 0 ? (
-        <View style={[styles.emptyState, { width: pageWidth }]}>
-          <Text style={styles.emptyText}>Adicione músicas para montar sua jukebox.</Text>
+        <View
+          className="min-h-[380px] items-center justify-center"
+          style={{ width: pageWidth }}
+        >
+          <Text className="text-center text-[15px] text-[#b3b3d1]">
+            Adicione músicas para montar sua jukebox.
+          </Text>
         </View>
       ) : (
         <>
@@ -61,10 +67,14 @@ export default function Jukebox({ musics, onMusicPress }: JukeboxProps) {
             keyExtractor={(_, index) => `jukebox-page-${index}`}
             renderItem={({ item }) => (
               <View
-                style={[styles.page, { width: pageWidth, height: PAGE_HEIGHT }]}
+                className="h-[380px] flex-row flex-wrap content-center items-center justify-center"
+                style={{ width: pageWidth, height: PAGE_HEIGHT }}
               >
                 {item.map((music) => (
-                  <View style={styles.cardWrapper} key={music.id}>
+                  <View
+                    className="m-[2px] w-[31%] max-w-[110px] items-center justify-center"
+                    key={music.id}
+                  >
                     <JukeboxCard music={music} onPress={() => onMusicPress(music)} />
                   </View>
                 ))}
@@ -73,6 +83,7 @@ export default function Jukebox({ musics, onMusicPress }: JukeboxProps) {
             horizontal
             pagingEnabled
             showsHorizontalScrollIndicator={false}
+            className="w-full"
             style={{ width: pageWidth }}
             getItemLayout={(_, index) => ({
               length: pageWidth,
@@ -88,14 +99,16 @@ export default function Jukebox({ musics, onMusicPress }: JukeboxProps) {
             }}
           />
           {pages.length > 1 && (
-            <View style={styles.pagination}>
+            <View className="mt-2 flex-row items-center justify-center">
               {pages.map((_, pageIndex) => (
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel={`Ir para página ${pageIndex + 1}`}
                   key={`dot-${pageIndex}`}
                   onPress={() => scrollToPage(pageIndex)}
-                  style={[styles.dot, pageIndex === activePage && styles.activeDot]}
+                  className={`mx-1 h-[10px] w-[10px] rounded-full ${
+                    pageIndex === activePage ? "bg-white" : "bg-[#888]"
+                  }`}
                 />
               ))}
             </View>
@@ -105,59 +118,3 @@ export default function Jukebox({ musics, onMusicPress }: JukeboxProps) {
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    width: "100%",
-    alignItems: "center",
-  },
-  title: {
-    alignSelf: "flex-start",
-    color: "#fff",
-    fontSize: 20,
-    fontWeight: "bold",
-    marginBottom: 20,
-    marginLeft: 4,
-  },
-  page: {
-    alignContent: "center",
-    alignItems: "center",
-    flexDirection: "row",
-    flexWrap: "wrap",
-    justifyContent: "center",
-  },
-  cardWrapper: {
-    width: "31%",
-    maxWidth: 110,
-    alignItems: "center",
-    justifyContent: "center",
-    marginHorizontal: 2,
-    marginVertical: 2,
-  },
-  emptyState: {
-    minHeight: PAGE_HEIGHT,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  emptyText: {
-    color: "#b3b3d1",
-    fontSize: 15,
-    textAlign: "center",
-  },
-  pagination: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    marginTop: 8,
-  },
-  dot: {
-    width: 10,
-    height: 10,
-    borderRadius: 5,
-    backgroundColor: "#888",
-    marginHorizontal: 4,
-  },
-  activeDot: {
-    backgroundColor: "#fff",
-  },
-});

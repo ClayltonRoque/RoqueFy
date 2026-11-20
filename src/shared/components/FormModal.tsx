@@ -2,7 +2,6 @@ import React from "react";
 import {
   Modal,
   Pressable,
-  StyleSheet,
   Text,
   TextInput,
   type TextInputProps,
@@ -44,30 +43,39 @@ export default function FormModal({
       transparent
       onRequestClose={onClose}
     >
-      <Pressable style={styles.overlay} onPress={onClose}>
-        <Pressable style={styles.content} onPress={(event) => event.stopPropagation()}>
-          {title ? <Text style={styles.title}>{title}</Text> : null}
+      <Pressable
+        className="flex-1 items-center justify-center bg-black/50"
+        onPress={onClose}
+      >
+        <Pressable
+          className="w-[90%] items-center rounded-xl bg-[#22223b] p-6"
+          onPress={(event) => event.stopPropagation()}
+        >
+          {title ? (
+            <Text className="mb-4 text-xl font-bold text-white">{title}</Text>
+          ) : null}
           {inputProps ? (
             <TextInput
               {...inputProps}
-              style={[styles.input, inputProps.style]}
+              className="w-full rounded-lg bg-[#2a2a40] p-3 text-base text-white"
+              style={inputProps.style}
             />
           ) : null}
           {children}
-          <View style={styles.actions}>
+          <View className="mt-4 w-full flex-row justify-center">
             <TouchableOpacity
               onPress={onCancel ?? onClose}
-              style={[styles.button, styles.cancelButton]}
+              className="mx-1 rounded-lg bg-[#888] px-5 py-2.5"
               disabled={loading}
             >
-              <Text style={styles.buttonText}>{cancelLabel}</Text>
+              <Text className="text-white">{cancelLabel}</Text>
             </TouchableOpacity>
             <TouchableOpacity
               onPress={() => void onSave()}
-              style={[styles.button, styles.saveButton]}
+              className="mx-1 rounded-lg bg-[#4f8cff] px-5 py-2.5"
               disabled={loading || disableSave}
             >
-              <Text style={styles.buttonText}>
+              <Text className="text-white">
                 {loading ? "Salvando..." : saveLabel}
               </Text>
             </TouchableOpacity>
@@ -77,54 +85,3 @@ export default function FormModal({
     </Modal>
   );
 }
-
-const styles = StyleSheet.create({
-  overlay: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: "rgba(0,0,0,0.5)",
-  },
-  content: {
-    width: "90%",
-    alignItems: "center",
-    borderRadius: 12,
-    backgroundColor: "#22223b",
-    padding: 24,
-  },
-  title: {
-    marginBottom: 16,
-    color: "#fff",
-    fontSize: 20,
-    fontWeight: "bold",
-  },
-  input: {
-    width: "100%",
-    borderRadius: 8,
-    backgroundColor: "#2a2a40",
-    padding: 12,
-    color: "#fff",
-    fontSize: 16,
-  },
-  actions: {
-    width: "100%",
-    flexDirection: "row",
-    justifyContent: "center",
-    marginTop: 16,
-  },
-  button: {
-    marginHorizontal: 4,
-    borderRadius: 8,
-    paddingHorizontal: 20,
-    paddingVertical: 10,
-  },
-  cancelButton: {
-    backgroundColor: "#888",
-  },
-  saveButton: {
-    backgroundColor: "#4f8cff",
-  },
-  buttonText: {
-    color: "#fff",
-  },
-});

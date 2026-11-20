@@ -4,7 +4,6 @@ import React, { useMemo } from "react";
 import {
   FlatList,
   Pressable,
-  StyleSheet,
   Text,
   useWindowDimensions,
   View,
@@ -37,56 +36,63 @@ export default function MusicCarousel({
   );
 
   return (
-    <View style={styles.section}>
-      <View style={styles.header}>
-        <Text style={styles.sectionTitle}>{title}</Text>
+    <View className="mb-2 w-full">
+      <View className="mb-1 min-h-9 flex-row items-center justify-between px-1">
+        <Text className="flex-1 text-xl font-bold text-white">{title}</Text>
         {onPlayAll && musics.length > 0 ? (
           <Pressable
             accessibilityRole="button"
             onPress={onPlayAll}
-            style={styles.playAllButton}
+            className="ml-2 rounded-2xl bg-[#333] px-4 py-1.5"
           >
-            <Text style={styles.playAllText}>Tocar tudo</Text>
+            <Text className="font-bold text-white">Tocar tudo</Text>
           </Pressable>
         ) : null}
       </View>
       {musics.length === 0 ? (
-        <Text style={styles.emptyText}>Nenhuma música nesta seção ainda.</Text>
+        <Text className="px-1 py-3 text-sm text-[#b3b3d1]">
+          Nenhuma música nesta seção ainda.
+        </Text>
       ) : (
         <FlatList
           data={pages}
           horizontal
           renderItem={({ item: page }) => (
-            <View style={[styles.page, { width: pageWidth }]}>
+            <View
+              className="mr-3 justify-center"
+              style={{ width: pageWidth }}
+            >
               {page.map((music) => (
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel={`Tocar ${music.title}`}
                   key={music.id}
                   onPress={() => onPress(music)}
-                  style={({ pressed }) => [
-                    styles.card,
-                    pressed && styles.cardPressed,
-                  ]}
+                  className="mb-2.5 min-h-[88px] flex-row items-center rounded-xl bg-[#2d2d44] p-3 active:opacity-80"
                 >
                   {music.thumbnail ? (
                     <Image
                       source={{ uri: music.thumbnail }}
-                      style={styles.thumbnail}
+                      style={{
+                        width: 64,
+                        height: 64,
+                        borderRadius: 8,
+                        backgroundColor: "#444",
+                      }}
                       contentFit="cover"
                       cachePolicy="memory-disk"
                       transition={200}
                     />
                   ) : (
-                    <View style={styles.thumbnailFallback}>
-                      <Text style={styles.fallbackText}>♪</Text>
+                    <View className="h-16 w-16 items-center justify-center rounded-lg bg-[#444]">
+                      <Text className="text-[30px] text-white">♪</Text>
                     </View>
                   )}
-                  <View style={styles.details}>
-                    <Text style={styles.trackTitle} numberOfLines={2}>
+                  <View className="ml-3 flex-1">
+                    <Text className="text-[15px] font-semibold text-white" numberOfLines={2}>
                       {music.title}
                     </Text>
-                    <Text style={styles.author} numberOfLines={1}>
+                    <Text className="mt-1 text-xs text-[#b3b3d1]" numberOfLines={1}>
                       {music.author}
                     </Text>
                   </View>
@@ -107,104 +113,10 @@ export default function MusicCarousel({
           maxToRenderPerBatch={2}
           windowSize={3}
           removeClippedSubviews
-          contentContainerStyle={styles.listContent}
-          style={styles.list}
+          contentContainerStyle={{ alignItems: "flex-start", paddingRight: 20 }}
+          className="my-3 overflow-visible"
         />
       )}
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  section: {
-    width: "100%",
-    marginBottom: 8,
-  },
-  header: {
-    minHeight: 36,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    marginBottom: 4,
-    paddingHorizontal: 4,
-  },
-  sectionTitle: {
-    flex: 1,
-    color: "#fff",
-    fontSize: 20,
-    fontWeight: "bold",
-  },
-  playAllButton: {
-    marginLeft: 8,
-    borderRadius: 16,
-    backgroundColor: "#333",
-    paddingHorizontal: 16,
-    paddingVertical: 6,
-  },
-  playAllText: {
-    color: "#fff",
-    fontWeight: "bold",
-  },
-  list: {
-    overflow: "visible",
-    marginVertical: 12,
-  },
-  listContent: {
-    alignItems: "flex-start",
-    paddingRight: 20,
-  },
-  page: {
-    justifyContent: "center",
-    marginRight: CARD_SPACING,
-  },
-  card: {
-    minHeight: 88,
-    flexDirection: "row",
-    alignItems: "center",
-    marginBottom: 10,
-    borderRadius: 12,
-    backgroundColor: "#2d2d44",
-    padding: 12,
-  },
-  cardPressed: {
-    opacity: 0.8,
-  },
-  thumbnail: {
-    width: 64,
-    height: 64,
-    borderRadius: 8,
-    backgroundColor: "#444",
-  },
-  thumbnailFallback: {
-    width: 64,
-    height: 64,
-    alignItems: "center",
-    justifyContent: "center",
-    borderRadius: 8,
-    backgroundColor: "#444",
-  },
-  fallbackText: {
-    color: "#fff",
-    fontSize: 30,
-  },
-  details: {
-    flex: 1,
-    marginLeft: 12,
-  },
-  trackTitle: {
-    color: "#fff",
-    fontSize: 15,
-    fontWeight: "600",
-  },
-  author: {
-    marginTop: 4,
-    color: "#b3b3d1",
-    fontSize: 12,
-  },
-  emptyText: {
-    paddingHorizontal: 4,
-    paddingVertical: 12,
-    color: "#b3b3d1",
-    fontSize: 14,
-  },
-});
