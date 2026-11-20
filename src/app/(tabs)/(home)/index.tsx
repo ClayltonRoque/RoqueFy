@@ -1,7 +1,9 @@
 import Jukebox from "@/src/components/Home/Jukebox";
 import MusicCarousel from "@/src/components/Home/MusicCarousel";
 import { musicToRouteParams } from "@/src/services/musicNavigation";
+import { addMusicToLibrary } from "@/src/services/musicService";
 import Header from "@/src/shared/components/Header";
+import FormModal from "@/src/shared/components/FormModal";
 import { useAppDispatch } from "@/src/store/hooks";
 import { playQueue } from "@/src/store/playerSlice";
 import type { LyricsSet, Music, SyncedLyricLine } from "@/src/types/main";
@@ -9,7 +11,14 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { MaterialDesignIcons } from '@react-native-vector-icons/material-design-icons';
 import { useFocusEffect, useRouter } from "expo-router";
 import React, { useCallback, useMemo, useState } from "react";
-import { ActivityIndicator, Alert, ScrollView, Text, View } from "react-native";
+import {
+  ActivityIndicator,
+  Alert,
+  ScrollView,
+  Text,
+  TouchableOpacity,
+  View,
+} from "react-native";
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   if (typeof value !== "object" || value === null) return false;
@@ -107,6 +116,9 @@ export default function App() {
   const [jukeboxMusics, setJukeboxMusics] = useState<Music[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [formVisible, setFormVisible] = useState(false);
+  const [musicLink, setMusicLink] = useState("");
+  const [savingMusic, setSavingMusic] = useState(false);
 
   useFocusEffect(
     useCallback(() => {
@@ -194,6 +206,24 @@ export default function App() {
     }
   }
 
+  async function handleSaveMusic() {
+    setSavingMusic(true);
+    try {
+      const { library } = await addMusicToLibrary(musicLink.trim());
+      setMusics(library);
+      setJukeboxMusics(getRandomMusics(library, 27));
+      setMusicLink("");
+      setFormVisible(false);
+    } catch (error) {
+      Alert.alert(
+        "Erro",
+        error instanceof Error ? error.message : "Não foi possível adicionar a música."
+      );
+    } finally {
+      setSavingMusic(false);
+    }
+  }
+
   return (
     <View className='flex-1 bg-[#2a2a40]'>
       <Header />
@@ -209,7 +239,7 @@ export default function App() {
             ) : null}
             <ScrollView
               style={{ flex: 1, width: "100%" }}
-              contentContainerStyle={{ alignItems: "center", paddingBottom: 32 }}
+              contentContainerStyle={{ alignItems: "center", paddingBottom: 112 }}
               showsVerticalScrollIndicator={false}
             >
               <Jukebox musics={jukeboxMusics} onMusicPress={handleMusicPress} />
@@ -250,6 +280,34 @@ export default function App() {
                 }
               />
             </ScrollView>
+            <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityLabel="Adicionar música"
+              className="absolute bottom-5 right-5 h-14 w-14 items-center justify-center rounded-full bg-[#1c1c1e]"
+              onPress={() => setFormVisible(true)}
+              activeOpacity={0.85}
+            >
+              <MaterialDesignIcons name="plus" size={30} color="#fff" />
+            </TouchableOpacity>
+            <FormModal
+              visible={formVisible}
+              onClose={() => {
+                if (!savingMusic) setFormVisible(false);
+              }}
+              title="Adicionar Música"
+              inputProps={{
+                placeholder: "Link da música",
+                placeholderTextColor: "#888",
+                value: musicLink,
+                onChangeText: setMusicLink,
+                autoCapitalize: "none",
+                autoCorrect: false,
+                keyboardType: "url",
+              }}
+              onSave={handleSaveMusic}
+              loading={savingMusic}
+              disableSave={!musicLink.trim()}
+            />
           </>
         )}
       </View>

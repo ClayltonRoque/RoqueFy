@@ -1,8 +1,10 @@
 import {
     fetchYouTubeData,
+    getYouTubeId,
     sanitizeYouTubeAuthor,
     sanitizeYouTubeTitle,
 } from "@/src/services/youtubeApi";
+import { searchLyrics } from "@/src/services/geniusApi";
 import type { Music, Playlist } from "@/src/types/main";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
@@ -20,6 +22,55 @@ async function readList<T>(key: string): Promise<T[]> {
         throw new Error(`Os dados salvos em ${key} são inválidos.`);
     }
     return parsed as T[];
+}
+
+export async function addMusicToLibrary(link: string): Promise<{
+    music: Music;
+    library: Music[];
+}> {
+    const videoId = getYouTubeId(link);
+    if (!videoId) {
+        throw new Error("Informe um link válido de vídeo do YouTube.");
+    }
+
+    const video = await fetchYouTubeData(link);
+    const author = sanitizeYouTubeAuthor(video.snippet.channelTitle);
+    const title = sanitizeYouTubeTitle(video.snippet.title, author);
+    const library = await readList<Music>(MUSICS_KEY);
+
+    if (library.some((music) => music.id === video.id)) {
+        throw new Error("Esta música já está na biblioteca.");
+    }
+
+    const supplementalLyrics = await searchLyrics(title, author);
+    const music: Music = {
+        id: video.id,
+        link,
+        author,
+        title,
+        likeCount: Number(video.statistics?.likeCount ?? 0),
+        viewCount: Number(video.statistics?.viewCount ?? 0),
+        commentCount: Number(video.statistics?.commentCount ?? 0),
+        thumbnail:
+            video.snippet.thumbnails?.maxres?.url ??
+            video.snippet.thumbnails?.high?.url ??
+            video.snippet.thumbnails?.default?.url ??
+            "",
+        lyrics: {
+            native: "",
+            ...supplementalLyrics,
+        },
+        playlists: [],
+        playCount: 0,
+        lastPlayed: "",
+        addedAt: new Date().toISOString(),
+        isDownloaded: false,
+    };
+    const updatedLibrary = [...library, music];
+
+    await AsyncStorage.setItem(MUSICS_KEY, JSON.stringify(updatedLibrary));
+
+    return { music, library: updatedLibrary };
 }
 
 export async function addMusicToPlaylist(
