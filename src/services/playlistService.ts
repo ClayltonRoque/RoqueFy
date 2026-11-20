@@ -18,8 +18,111 @@ async function readList<T>(key: string): Promise<T[]> {
     return parsed as T[];
 }
 
+function normalizePlaylistMusic(
+    value: unknown,
+    playlistId: string,
+    playlistTitle: string
+): Music {
+    if (typeof value !== "object" || value === null) {
+        throw new Error("A playlist contém uma música inválida.");
+    }
+
+    const music = value as Partial<Music>;
+    if (
+        typeof music.id !== "string" ||
+        typeof music.link !== "string" ||
+        typeof music.author !== "string" ||
+        typeof music.title !== "string"
+    ) {
+        throw new Error("A playlist contém uma música sem dados obrigatórios.");
+    }
+
+    const playlists = Array.isArray(music.playlists)
+        ? music.playlists.filter(
+            (item): item is { id: string; title: string } =>
+                typeof item?.id === "string" && typeof item.title === "string"
+        )
+        : [];
+    const playlistReference = playlists.find((item) => item.id === playlistId);
+    const updatedPlaylists = playlistReference
+        ? playlists.map((item) =>
+            item.id === playlistId ? { ...item, title: playlistTitle } : item
+        )
+        : [...playlists, { id: playlistId, title: playlistTitle }];
+    const lyrics =
+        typeof music.lyrics === "object" && music.lyrics !== null
+            ? music.lyrics
+            : undefined;
+
+    return {
+        id: music.id,
+        link: music.link,
+        author: music.author,
+        title: music.title,
+        likeCount: Number(music.likeCount) || 0,
+        viewCount: Number(music.viewCount) || 0,
+        commentCount: Number(music.commentCount) || 0,
+        thumbnail: typeof music.thumbnail === "string" ? music.thumbnail : "",
+        ...(lyrics ? { lyrics } : {}),
+        playlists: updatedPlaylists,
+        playCount: Number(music.playCount) || 0,
+        lastPlayed: typeof music.lastPlayed === "string" ? music.lastPlayed : "",
+        addedAt:
+            typeof music.addedAt === "string" ? music.addedAt : new Date().toISOString(),
+        isDownloaded: music.isDownloaded === true,
+    };
+}
+
+function mergePlaylistItemsIntoLibrary(
+    library: Music[],
+    playlists: Playlist[]
+): Music[] {
+    const merged = [...library];
+
+    for (const playlist of playlists) {
+        for (const item of playlist.items ?? []) {
+            const playlistMusic = normalizePlaylistMusic(
+                item,
+                playlist.id,
+                playlist.title
+            );
+            const existingIndex = merged.findIndex(
+                (music) => music.id === playlistMusic.id
+            );
+
+            if (existingIndex < 0) {
+                merged.push(playlistMusic);
+                continue;
+            }
+
+            const existingMusic = normalizePlaylistMusic(
+                merged[existingIndex],
+                playlist.id,
+                playlist.title
+            );
+            merged[existingIndex] = {
+                ...playlistMusic,
+                ...existingMusic,
+                playlists: existingMusic.playlists,
+            };
+        }
+    }
+
+    return merged;
+}
+
 export function getPlaylists(): Promise<Playlist[]> {
-    return readList<Playlist>(PLAYLISTS_KEY);
+    return readList<Playlist>(PLAYLISTS_KEY).then(async (playlists) => {
+        if (playlists.length === 0) return playlists;
+
+        const library = await readList<Music>(MUSICS_KEY);
+        const mergedLibrary = mergePlaylistItemsIntoLibrary(library, playlists);
+        if (JSON.stringify(mergedLibrary) !== JSON.stringify(library)) {
+            await AsyncStorage.setItem(MUSICS_KEY, JSON.stringify(mergedLibrary));
+        }
+
+        return playlists;
+    });
 }
 
 function updateMusicPlaylistReference(
@@ -49,7 +152,7 @@ export async function addPlaylist(link: string): Promise<Playlist> {
 
     let data = await fetchYouTubePlaylistData(link);
 
-    const items = [...data.items];
+    let items = [...data.items];
 
     let nextPageToken = data.nextPageToken;
 
@@ -58,6 +161,10 @@ export async function addPlaylist(link: string): Promise<Playlist> {
         items.push(...data.items);
         nextPageToken = data.nextPageToken;
     }
+
+    items = items.map((item) =>
+        normalizePlaylistMusic(item, link, data.title)
+    );
 
     const playlist: Playlist = {
         id: link,
@@ -70,10 +177,14 @@ export async function addPlaylist(link: string): Promise<Playlist> {
         isDownloaded: false,
     };
 
-    await AsyncStorage.setItem(
-        PLAYLISTS_KEY,
-        JSON.stringify([...playlists, playlist])
-    );
+    const updatedPlaylists = [...playlists, playlist];
+    const library = await readList<Music>(MUSICS_KEY);
+    const updatedLibrary = mergePlaylistItemsIntoLibrary(library, [playlist]);
+
+    await AsyncStorage.multiSet([
+        [PLAYLISTS_KEY, JSON.stringify(updatedPlaylists)],
+        [MUSICS_KEY, JSON.stringify(updatedLibrary)],
+    ]);
 
     return playlist;
 }
