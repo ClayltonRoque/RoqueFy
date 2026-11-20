@@ -1,4 +1,5 @@
 import Jukebox from "@/src/components/Home/Jukebox";
+import MusicCarousel from "@/src/components/Home/MusicCarousel";
 import { musicToRouteParams } from "@/src/services/musicNavigation";
 import Header from "@/src/shared/components/Header";
 import { useAppDispatch } from "@/src/store/hooks";
@@ -7,8 +8,8 @@ import type { LyricsSet, Music, SyncedLyricLine } from "@/src/types/main";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { MaterialDesignIcons } from '@react-native-vector-icons/material-design-icons';
 import { useFocusEffect, useRouter } from "expo-router";
-import React, { useCallback, useState } from "react";
-import { ActivityIndicator, Alert, Text, View } from "react-native";
+import React, { useCallback, useMemo, useState } from "react";
+import { ActivityIndicator, Alert, ScrollView, Text, View } from "react-native";
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   if (typeof value !== "object" || value === null) return false;
@@ -151,8 +152,25 @@ export default function App() {
     }, [])
   );
 
-  async function handleMusicPress(music: Music) {
-    const musicIndex = musics.findIndex((item) => item.id === music.id);
+  const mostPlayedMusics = useMemo(
+    () => [...musics].sort((a, b) => b.playCount - a.playCount).slice(0, 20),
+    [musics]
+  );
+  const lastPlayedMusics = useMemo(
+    () =>
+      musics
+        .filter((music) => music.lastPlayed)
+        .sort(
+          (a, b) =>
+            new Date(b.lastPlayed).getTime() - new Date(a.lastPlayed).getTime()
+        )
+        .slice(0, 20),
+    [musics]
+  );
+  const lastAddedMusics = useMemo(() => musics.slice(-20).reverse(), [musics]);
+
+  async function handleMusicPress(music: Music, queueTracks: Music[] = musics) {
+    const musicIndex = queueTracks.findIndex((item) => item.id === music.id);
     if (musicIndex < 0) return;
 
     const updatedMusics = musics.map((item) =>
@@ -161,7 +179,7 @@ export default function App() {
         : item
     );
     setMusics(updatedMusics);
-    dispatch(playQueue({ tracks: musics, startIndex: musicIndex }));
+    dispatch(playQueue({ tracks: queueTracks, startIndex: musicIndex }));
     router.push({
       pathname: "/music/[id]",
       params: musicToRouteParams(music),
@@ -189,15 +207,49 @@ export default function App() {
             {loadError ? (
               <Text className="mb-4 text-center text-amber-300">{loadError}</Text>
             ) : null}
-            <Jukebox musics={jukeboxMusics} onMusicPress={handleMusicPress} />
-            {jukeboxMusics.length === 0 && !loadError ? (
-              <View className="mt-8 items-center">
-                <MaterialDesignIcons name="music" size={48} color="#fff" />
-                <Text className="mt-4 text-center text-white">
-                  Adicione músicas à biblioteca para preencher sua JukeBox.
-                </Text>
-              </View>
-            ) : null}
+            <ScrollView
+              style={{ flex: 1, width: "100%" }}
+              contentContainerStyle={{ alignItems: "center", paddingBottom: 32 }}
+              showsVerticalScrollIndicator={false}
+            >
+              <Jukebox musics={jukeboxMusics} onMusicPress={handleMusicPress} />
+              {jukeboxMusics.length === 0 && !loadError ? (
+                <View className="mt-8 items-center">
+                  <MaterialDesignIcons name="music" size={48} color="#fff" />
+                  <Text className="mt-4 text-center text-white">
+                    Adicione músicas à biblioteca para preencher sua JukeBox.
+                  </Text>
+                </View>
+              ) : null}
+              {musics.length > 0 ? (
+                <MusicCarousel
+                  title="Mais Tocadas"
+                  musics={mostPlayedMusics}
+                  onPress={handleMusicPress}
+                  onPlayAll={() => void handleMusicPress(mostPlayedMusics[0], mostPlayedMusics)}
+                />
+              ) : null}
+              <MusicCarousel
+                title="Escutadas Recentemente"
+                musics={lastPlayedMusics}
+                onPress={handleMusicPress}
+                onPlayAll={
+                  lastPlayedMusics.length
+                    ? () => void handleMusicPress(lastPlayedMusics[0], lastPlayedMusics)
+                    : undefined
+                }
+              />
+              <MusicCarousel
+                title="Últimas Adicionadas"
+                musics={lastAddedMusics}
+                onPress={handleMusicPress}
+                onPlayAll={
+                  lastAddedMusics.length
+                    ? () => void handleMusicPress(lastAddedMusics[0], lastAddedMusics)
+                    : undefined
+                }
+              />
+            </ScrollView>
           </>
         )}
       </View>
