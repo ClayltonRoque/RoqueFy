@@ -10,7 +10,7 @@ import type { LyricsSet, Music, SyncedLyricLine } from "@/src/types/main";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { MaterialDesignIcons } from '@react-native-vector-icons/material-design-icons';
 import { useFocusEffect, useRouter } from "expo-router";
-import React, { useCallback, useMemo, useState } from "react";
+import React, { useCallback, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
@@ -109,6 +109,24 @@ function getRandomMusics(musics: Music[], count: number): Music[] {
   return shuffled.slice(0, count);
 }
 
+function sameLibrary(current: Music[], next: Music[]): boolean {
+  return (
+    current.length === next.length &&
+    current.every((music, index) => {
+      const nextMusic = next[index];
+      return (
+        music.id === nextMusic.id &&
+        music.title === nextMusic.title &&
+        music.author === nextMusic.author &&
+        music.thumbnail === nextMusic.thumbnail &&
+        music.playCount === nextMusic.playCount &&
+        music.lastPlayed === nextMusic.lastPlayed &&
+        music.link === nextMusic.link
+      );
+    })
+  );
+}
+
 export default function App() {
   const dispatch = useAppDispatch();
   const router = useRouter();
@@ -119,14 +137,13 @@ export default function App() {
   const [formVisible, setFormVisible] = useState(false);
   const [musicLink, setMusicLink] = useState("");
   const [savingMusic, setSavingMusic] = useState(false);
+  const libraryIdsRef = useRef<string | null>(null);
 
   useFocusEffect(
     useCallback(() => {
       let isActive = true;
 
       async function loadMusics() {
-        setLoading(true);
-        setLoadError(null);
         try {
           const storedMusics = await AsyncStorage.getItem("musics");
           const parsedMusics: unknown = storedMusics ? JSON.parse(storedMusics) : [];
@@ -138,14 +155,36 @@ export default function App() {
             return normalized ? [normalized] : [];
           });
           if (isActive) {
-            setMusics(normalizedMusics);
-            setJukeboxMusics(getRandomMusics(normalizedMusics, 27));
+            const ids = normalizedMusics.map((music) => music.id).join("|");
+            const membershipChanged = libraryIdsRef.current !== ids;
+            libraryIdsRef.current = ids;
+
+            setMusics((current) =>
+              sameLibrary(current, normalizedMusics) ? current : normalizedMusics
+            );
+            if (membershipChanged) {
+              setJukeboxMusics(getRandomMusics(normalizedMusics, 27));
+            } else {
+              const musicById = new Map(
+                normalizedMusics.map((music) => [music.id, music])
+              );
+              setJukeboxMusics((current) => {
+                const refreshed = current.flatMap((music) => {
+                  const updated = musicById.get(music.id);
+                  return updated ? [updated] : [];
+                });
+                return sameLibrary(current, refreshed) ? current : refreshed;
+              });
+            }
             if (normalizedMusics.length < parsedMusics.length) {
               setLoadError("Algumas músicas salvas tinham dados inválidos e foram ignoradas.");
+            } else {
+              setLoadError(null);
             }
           }
         } catch (error) {
           if (isActive) {
+            libraryIdsRef.current = null;
             setMusics([]);
             setJukeboxMusics([]);
             setLoadError(
@@ -191,6 +230,7 @@ export default function App() {
         : item
     );
     setMusics(updatedMusics);
+    libraryIdsRef.current = updatedMusics.map((item) => item.id).join("|");
     dispatch(playQueue({ tracks: queueTracks, startIndex: musicIndex }));
     router.push({
       pathname: "/music/[id]",
@@ -212,6 +252,7 @@ export default function App() {
       const { library } = await addMusicToLibrary(musicLink.trim());
       setMusics(library);
       setJukeboxMusics(getRandomMusics(library, 27));
+      libraryIdsRef.current = library.map((music) => music.id).join("|");
       setMusicLink("");
       setFormVisible(false);
     } catch (error) {

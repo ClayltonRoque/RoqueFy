@@ -1,8 +1,8 @@
 import type { Music } from "@/src/types/main";
-import React, { useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
+  FlatList,
   Pressable,
-  ScrollView,
   StyleSheet,
   Text,
   useWindowDimensions,
@@ -21,14 +21,28 @@ const PAGE_HEIGHT = 380;
 export default function Jukebox({ musics, onMusicPress }: JukeboxProps) {
   const { width: windowWidth } = useWindowDimensions();
   const pageWidth = windowWidth - 40;
-  const scrollViewRef = useRef<ScrollView>(null);
+  const listRef = useRef<FlatList<Music[]>>(null);
   const [activePage, setActivePage] = useState(0);
-  const pages = Array.from({ length: Math.ceil(musics.length / PAGE_SIZE) }, (_, index) =>
-    musics.slice(index * PAGE_SIZE, (index + 1) * PAGE_SIZE)
+  const pages = useMemo(
+    () =>
+      Array.from({ length: Math.ceil(musics.length / PAGE_SIZE) }, (_, index) =>
+        musics.slice(index * PAGE_SIZE, (index + 1) * PAGE_SIZE)
+      ),
+    [musics]
   );
 
+  useEffect(() => {
+    const lastPage = Math.max(0, pages.length - 1);
+    if (activePage > lastPage) {
+      setActivePage(lastPage);
+      if (pages.length > 0) {
+        listRef.current?.scrollToIndex({ index: lastPage, animated: false });
+      }
+    }
+  }, [activePage, pages.length]);
+
   function scrollToPage(page: number) {
-    scrollViewRef.current?.scrollTo({ x: page * pageWidth, animated: true });
+    listRef.current?.scrollToIndex({ index: page, animated: true });
     setActivePage(page);
   }
 
@@ -41,29 +55,38 @@ export default function Jukebox({ musics, onMusicPress }: JukeboxProps) {
         </View>
       ) : (
         <>
-          <ScrollView
-            ref={scrollViewRef}
-            horizontal
-            pagingEnabled
-            showsHorizontalScrollIndicator={false}
-            style={{ width: pageWidth }}
-            onMomentumScrollEnd={(event) => {
-              setActivePage(Math.round(event.nativeEvent.contentOffset.x / pageWidth));
-            }}
-          >
-            {pages.map((page, pageIndex) => (
+          <FlatList
+            ref={listRef}
+            data={pages}
+            keyExtractor={(_, index) => `jukebox-page-${index}`}
+            renderItem={({ item }) => (
               <View
-                key={`page-${pageIndex}`}
                 style={[styles.page, { width: pageWidth, height: PAGE_HEIGHT }]}
               >
-                {page.map((music) => (
-                  <View key={music.id} style={styles.cardWrapper}>
+                {item.map((music) => (
+                  <View style={styles.cardWrapper} key={music.id}>
                     <JukeboxCard music={music} onPress={() => onMusicPress(music)} />
                   </View>
                 ))}
               </View>
-            ))}
-          </ScrollView>
+            )}
+            horizontal
+            pagingEnabled
+            showsHorizontalScrollIndicator={false}
+            style={{ width: pageWidth }}
+            getItemLayout={(_, index) => ({
+              length: pageWidth,
+              offset: pageWidth * index,
+              index,
+            })}
+            initialNumToRender={1}
+            maxToRenderPerBatch={1}
+            windowSize={2}
+            removeClippedSubviews
+            onMomentumScrollEnd={(event) => {
+              setActivePage(Math.round(event.nativeEvent.contentOffset.x / pageWidth));
+            }}
+          />
           {pages.length > 1 && (
             <View style={styles.pagination}>
               {pages.map((_, pageIndex) => (
