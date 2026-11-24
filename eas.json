@@ -1,25 +1,32 @@
 {
   "build": {
     "development": {
-      "developmentClient": true
+      "developmentClient": true,
+      "node": "22.13.0"
     },
     "preview": {
       "distribution": "internal",
+      "node": "22.13.0",
       "android": {
         "buildType": "apk"
       }
     },
     "preview2": {
+      "node": "22.13.0",
       "android": {
         "gradleCommand": ":app:assembleRelease"
       }
     },
     "preview3": {
-      "developmentClient": true
+      "developmentClient": true,
+      "node": "22.13.0"
     },
     "preview4": {
-      "distribution": "internal"
+      "distribution": "internal",
+      "node": "22.13.0"
     },
-    "production": {}
+    "production": {
+      "node": "22.13.0"
+    }
   }
 }
