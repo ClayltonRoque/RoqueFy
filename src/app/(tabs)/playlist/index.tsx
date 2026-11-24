@@ -3,6 +3,7 @@ import {
     fetchThumbnailsPlaylist,
 } from "@/src/services/youtubeApi";
 import FormMidiaModal from "@/src/shared/components/FormMidiaModal";
+import Header from "@/src/shared/components/Header";
 import PlaylistActionModal from "@/src/shared/components/PlaylistActionModal";
 import { useAppDispatch, useAppSelector } from "@/src/store/hooks";
 import { loadPlaylists, removePlaylist } from "@/src/store/playlistSlice";
@@ -15,6 +16,7 @@ import {
     TouchableOpacity,
     View
 } from "react-native";
+
 
 export default function PlaylistsScreen() {
     const dispatch = useAppDispatch();
@@ -81,6 +83,7 @@ export default function PlaylistsScreen() {
 
     return (
         <View style={{ flex: 1 }}>
+            <Header />
             <View style={styles.container}>
                 {playlists.length === 0 ? (
                     <TouchableOpacity
