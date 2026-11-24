@@ -66,9 +66,35 @@ export function sanitizeYouTubeTitle(title: string, author: string) {
   return title;
 }
 
+type YouTubeThumbnailSet = {
+  maxres?: { url?: string };
+  standard?: { url?: string };
+  high?: { url?: string };
+  medium?: { url?: string };
+  default?: { url?: string };
+};
+
+type YouTubeThumbnailQuality = keyof YouTubeThumbnailSet;
+type ThumbnailSize = "small" | "medium" | "large";
+
+const THUMBNAIL_PREFERENCES: Record<ThumbnailSize, YouTubeThumbnailQuality[]> = {
+  small: ["default", "medium", "high", "standard", "maxres"],
+  medium: ["medium", "high", "default", "standard", "maxres"],
+  large: ["high", "standard", "maxres", "medium", "default"],
+};
+
+function findThumbnail(
+  thumbnails: YouTubeThumbnailSet | undefined,
+  preferences: YouTubeThumbnailQuality[],
+): string {
+  for (const quality of preferences) {
+    const url = thumbnails?.[quality]?.url;
+    if (url) return url;
+  }
+  return "";
+}
+
 export async function fetchYouTubeData(youtubeLink: string, linkId?: string) {
-
-
   const id = linkId || getYouTubeId(youtubeLink);
 
   const url = `https://www.googleapis.com/youtube/v3/videos?fields=items(id,snippet(channelTitle,title,thumbnails),statistics)&part=snippet,statistics&id=${id}&key=${youtubeKeyApi}`;
@@ -83,29 +109,14 @@ export async function fetchYouTubeData(youtubeLink: string, linkId?: string) {
   return json.items[0];
 }
 
-export async function fetchThumbnailsPlaylist(playlist: Music[]) {
-  const firstFourPlaylist = playlist.slice(0, 4);
-
-  const getThumbs = await Promise.all(
-    firstFourPlaylist.map(async (item) => {
-      try {
-        const youtubeLinkData = await fetchYouTubeData("", item.id);
-        if (
-          youtubeLinkData &&
-          youtubeLinkData.snippet?.thumbnails?.default?.url
-        ) {
-          return youtubeLinkData.snippet.thumbnails.default.url;
-        }
-      } catch (e) {
-        console.log("Erro ao buscar thumbnail do vídeo:", e);
-      }
-      return "";
-    })
-  );
-
-  const thumbs = getThumbs.filter((id: string) => !!id)
-  
-  return thumbs;
+export function getYouTubeThumbnailUrls(
+  thumbnails?: YouTubeThumbnailSet,
+): Record<ThumbnailSize, string> {
+  return {
+    small: findThumbnail(thumbnails, THUMBNAIL_PREFERENCES.small),
+    medium: findThumbnail(thumbnails, THUMBNAIL_PREFERENCES.medium),
+    large: findThumbnail(thumbnails, THUMBNAIL_PREFERENCES.large),
+  };
 }
 
 export async function getPlaylistItemsIds(playlistId: string, pageToken?: string) {
@@ -162,6 +173,8 @@ export async function getPlaylistItems(itemsIds: string) {
 
       const title = sanitizeYouTubeTitle(item.snippet.title, author);
 
+      const thumbnailUrls = getYouTubeThumbnailUrls(item.snippet.thumbnails);
+
       return {
         id: item.id,
         link: link,
@@ -170,9 +183,9 @@ export async function getPlaylistItems(itemsIds: string) {
         likeCount: item.statistics?.likeCount,
         viewCount: item.statistics?.viewCount,
         commentCount: item.statistics?.commentCount,
-        thumbnail:
-          item.snippet.thumbnails.maxres?.url ||
-          item.snippet.thumbnails.default?.url,
+        thumbnail: thumbnailUrls.medium,
+        thumbnailSmall: thumbnailUrls.small,
+        thumbnailLarge: thumbnailUrls.large,
         lyrics: "",
       };
     })
@@ -211,5 +224,3 @@ export async function fetchYouTubePlaylistData(
     totalItems,
   };
 }
-
-

@@ -1,4 +1,5 @@
 import type { Music } from "@/src/types/main";
+import { getMusicThumbnail } from "@/src/utils/musicThumbnail";
 import { Image } from "expo-image";
 import React, { useMemo } from "react";
 import {
@@ -62,42 +63,46 @@ export default function MusicCarousel({
               className="mr-3 justify-center"
               style={{ width: pageWidth }}
             >
-              {page.map((music) => (
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={`Tocar ${music.title}`}
-                  key={music.id}
-                  onPress={() => onPress(music)}
-                  className="mb-2.5 min-h-[88px] flex-row items-center rounded-xl bg-[#2d2d44] p-3 active:opacity-80"
-                >
-                  {music.thumbnail ? (
-                    <Image
-                      source={{ uri: music.thumbnail }}
-                      style={{
-                        width: 64,
-                        height: 64,
-                        borderRadius: 8,
-                        backgroundColor: "#444",
-                      }}
-                      contentFit="cover"
-                      cachePolicy="memory-disk"
-                      transition={200}
-                    />
-                  ) : (
-                    <View className="h-16 w-16 items-center justify-center rounded-lg bg-[#444]">
-                      <Text className="text-[30px] text-white">♪</Text>
+              {page.map((music) => {
+                const thumbnail = getMusicThumbnail(music, "medium");
+
+                return (
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={`Tocar ${music.title}`}
+                    key={music.id}
+                    onPress={() => onPress(music)}
+                    className="mb-2.5 min-h-[88px] flex-row items-center rounded-xl bg-[#2d2d44] p-3 active:opacity-80"
+                  >
+                    {thumbnail ? (
+                      <Image
+                        source={{ uri: thumbnail }}
+                        style={{
+                          width: 64,
+                          height: 64,
+                          borderRadius: 8,
+                          backgroundColor: "#444",
+                        }}
+                        contentFit="cover"
+                        cachePolicy="memory-disk"
+                        transition={200}
+                      />
+                    ) : (
+                      <View className="h-16 w-16 items-center justify-center rounded-lg bg-[#444]">
+                        <Text className="text-[30px] text-white">♪</Text>
+                      </View>
+                    )}
+                    <View className="ml-3 flex-1">
+                      <Text className="text-[15px] font-semibold text-white" numberOfLines={2}>
+                        {music.title}
+                      </Text>
+                      <Text className="mt-1 text-xs text-[#b3b3d1]" numberOfLines={1}>
+                        {music.author}
+                      </Text>
                     </View>
-                  )}
-                  <View className="ml-3 flex-1">
-                    <Text className="text-[15px] font-semibold text-white" numberOfLines={2}>
-                      {music.title}
-                    </Text>
-                    <Text className="mt-1 text-xs text-[#b3b3d1]" numberOfLines={1}>
-                      {music.author}
-                    </Text>
-                  </View>
-                </Pressable>
-              ))}
+                  </Pressable>
+                );
+              })}
             </View>
           )}
           keyExtractor={(_, index) => `page-${index}`}

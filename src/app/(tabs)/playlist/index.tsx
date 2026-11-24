@@ -1,7 +1,4 @@
 import PlaylistList from "@/src/components/Playlist/List";
-import {
-    fetchThumbnailsPlaylist,
-} from "@/src/services/youtubeApi";
 import FormMidiaModal from "@/src/shared/components/FormMidiaModal";
 import Header from "@/src/shared/components/Header";
 import PlaylistActionModal from "@/src/shared/components/PlaylistActionModal";
@@ -28,7 +25,6 @@ export default function PlaylistsScreen() {
     );
     const [modalVisible, setModalVisible] = useState(false);
     const [editModalVisible, setEditModalVisible] = useState(false);
-    const [thumbnails, setThumbnails] = useState<string[][]>([]);
 
     function openActionModal(playlistId: string) {
         setSelectedPlaylistId(playlistId);
@@ -55,28 +51,6 @@ export default function PlaylistsScreen() {
         }
     }, [dispatch, loaded]);
 
-    useEffect(() => {
-        let isMounted = true;
-        const loadThumbnails = async () => {
-            const thumbs = await Promise.all(
-                playlists.map(async (playlist) => {
-                    if (!playlist.items?.length) return [];
-                    try {
-                        return await fetchThumbnailsPlaylist(playlist.items);
-                    } catch {
-                        return [];
-                    }
-                })
-            );
-            if (isMounted) setThumbnails(thumbs);
-        };
-
-        void loadThumbnails();
-        return () => {
-            isMounted = false;
-        };
-    }, [playlists]);
-
     const selectedPlaylist = playlists.find(
         (playlist) => playlist.id === selectedPlaylistId
     );
@@ -99,7 +73,6 @@ export default function PlaylistsScreen() {
                     <>
                         <PlaylistList
                             playlists={playlists}
-                            thumbnails={thumbnails}
                             onMenuPress={openActionModal}
                         />
                         <TouchableOpacity

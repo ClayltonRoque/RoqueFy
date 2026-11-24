@@ -91,6 +91,12 @@ function normalizeMusic(value: unknown): Music | null {
     viewCount: toCount(value.viewCount),
     commentCount: toCount(value.commentCount),
     thumbnail: typeof value.thumbnail === "string" ? value.thumbnail : "",
+    ...(typeof value.thumbnailSmall === "string"
+      ? { thumbnailSmall: value.thumbnailSmall }
+      : {}),
+    ...(typeof value.thumbnailLarge === "string"
+      ? { thumbnailLarge: value.thumbnailLarge }
+      : {}),
     ...(lyrics ? { lyrics } : {}),
     playlists,
     playCount: toCount(value.playCount),

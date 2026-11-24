@@ -18,7 +18,7 @@ export default function PlaylistActionButton({
     onShuffle,
 }: PlaylistActionButtonProps) {
     return (
-        <View style={{ flexDirection: "row", gap: 15, alignItems: 'center' }}>
+        <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: 'center', width: '100%' }}>
             <TouchableOpacity
                 style={styles.button}
                 onPress={onAdd}

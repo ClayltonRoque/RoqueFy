@@ -53,6 +53,10 @@ function normalizePlaylistMusic(
         typeof music.lyrics === "object" && music.lyrics !== null
             ? music.lyrics
             : undefined;
+    const thumbnailSmall =
+        typeof music.thumbnailSmall === "string" ? music.thumbnailSmall : undefined;
+    const thumbnailLarge =
+        typeof music.thumbnailLarge === "string" ? music.thumbnailLarge : undefined;
 
     return {
         id: music.id,
@@ -63,6 +67,8 @@ function normalizePlaylistMusic(
         viewCount: Number(music.viewCount) || 0,
         commentCount: Number(music.commentCount) || 0,
         thumbnail: typeof music.thumbnail === "string" ? music.thumbnail : "",
+        thumbnailSmall,
+        thumbnailLarge,
         ...(lyrics ? { lyrics } : {}),
         playlists: updatedPlaylists,
         playCount: Number(music.playCount) || 0,

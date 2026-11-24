@@ -1,4 +1,5 @@
 import type { Music } from "@/src/types/main";
+import { getMusicThumbnail } from "@/src/utils/musicThumbnail";
 import { Image } from "expo-image";
 import React from "react";
 import { Pressable, Text, View } from "react-native";
@@ -12,6 +13,8 @@ export default React.memo(function JukeboxCard({
   music,
   onPress,
 }: JukeboxCardProps) {
+  const thumbnail = getMusicThumbnail(music, "large");
+
   return (
     <Pressable
       accessibilityRole="button"
@@ -19,9 +22,9 @@ export default React.memo(function JukeboxCard({
       className="w-full items-center active:opacity-80"
       onPress={onPress}
     >
-      {music.thumbnail ? (
+      {thumbnail ? (
         <Image
-          source={{ uri: music.thumbnail }}
+          source={{ uri: thumbnail }}
           style={{
             width: "100%",
             aspectRatio: 1,

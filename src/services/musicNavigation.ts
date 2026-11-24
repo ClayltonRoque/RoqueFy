@@ -9,6 +9,7 @@ export type MusicRouteDetails = Pick<
   | "author"
   | "link"
   | "thumbnail"
+  | "thumbnailLarge"
   | "viewCount"
   | "likeCount"
   | "commentCount"
@@ -30,6 +31,7 @@ export function musicToRouteParams(music: Music) {
     title: music.title,
     link: music.link,
     thumbnail: music.thumbnail,
+    thumbnailLarge: music.thumbnailLarge ?? "",
     author: music.author,
     viewCount: String(music.viewCount),
     likeCount: String(music.likeCount),
@@ -49,6 +51,7 @@ export function musicDetailsFromRouteParams(
     author: getStringParam(params, "author"),
     link,
     thumbnail: getStringParam(params, "thumbnail"),
+    thumbnailLarge: getStringParam(params, "thumbnailLarge"),
     viewCount: getCountParam(params, "viewCount"),
     likeCount: getCountParam(params, "likeCount"),
     commentCount: getCountParam(params, "commentCount"),

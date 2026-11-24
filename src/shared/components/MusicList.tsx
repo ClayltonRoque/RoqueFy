@@ -1,4 +1,5 @@
 import { musicToRouteParams } from "@/src/services/musicNavigation";
+import { getMusicThumbnail } from "@/src/utils/musicThumbnail";
 import { useAppDispatch } from "@/src/store/hooks";
 import { playQueue } from "@/src/store/playerSlice";
 import { removePlaylistMusic } from "@/src/store/playlistSlice";
@@ -58,7 +59,7 @@ export default function MusicList({
           title={music.title}
           link={music.link}
           author={music.author}
-          thumbnail={music.thumbnail}
+          thumbnail={getMusicThumbnail(music, "medium")}
           onPress={async () => {
             dispatch(playQueue({ tracks: musics, startIndex: idx }));
             await handlePlayAndCount(music);

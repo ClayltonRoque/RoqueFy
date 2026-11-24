@@ -1,5 +1,6 @@
 import type { Music } from "@/src/types/main";
 import { getYouTubeId } from "@/src/services/youtubeApi";
+import { getMusicThumbnail } from "@/src/utils/musicThumbnail";
 import { Feather } from "@expo/vector-icons";
 import { Image } from "expo-image";
 import { useEffect, useState } from "react";
@@ -9,7 +10,10 @@ import PlaybackProgress from "./PlaybackProgress";
 const PLAYBACK_RATES = [0.5, 0.75, 1, 1.25, 1.5, 2];
 
 type NowPlayingProps = {
-    music: Pick<Music, "id" | "title" | "author" | "thumbnail" | "link">;
+    music: Pick<
+        Music,
+        "id" | "title" | "author" | "thumbnail" | "thumbnailLarge" | "link"
+    >;
     positionMs: number;
     durationMs: number;
     playbackRate: number;
@@ -49,8 +53,9 @@ export default function NowPlaying({
 }: NowPlayingProps) {
     const [liked, setLiked] = useState(false);
     const videoId = getYouTubeId(music.link) ?? music.id;
+    const largeThumbnail = getMusicThumbnail(music, "large");
     const thumbnailCandidates = [
-        music.thumbnail,
+        largeThumbnail,
         `https://img.youtube.com/vi/${videoId}/hqdefault.jpg`,
     ].filter((uri, index, sources) => uri && sources.indexOf(uri) === index);
     const [thumbnailIndex, setThumbnailIndex] = useState(0);
@@ -61,7 +66,7 @@ export default function NowPlaying({
 
     useEffect(() => {
         setThumbnailIndex(0);
-    }, [music.id, music.link, music.thumbnail]);
+    }, [music.id, music.link, music.thumbnail, music.thumbnailLarge]);
 
     function cyclePlaybackRate() {
         const currentRateIndex = PLAYBACK_RATES.indexOf(playbackRate);

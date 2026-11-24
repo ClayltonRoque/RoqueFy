@@ -6,6 +6,7 @@ import PlaylistActionModal from "@/src/shared/components/PlaylistActionModal";
 import { useAppDispatch, useAppSelector } from "@/src/store/hooks";
 import { playQueue } from "@/src/store/playerSlice";
 import { loadPlaylists, removePlaylist } from "@/src/store/playlistSlice";
+import { getMusicThumbnail } from "@/src/utils/musicThumbnail";
 import Feather from "@expo/vector-icons/Feather";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -21,7 +22,7 @@ import {
 } from "react-native";
 
 export default function PlaylistDetailScreen() {
-    const params = useLocalSearchParams<{ id: string; title: string, thumbnails: string }>();
+    const params = useLocalSearchParams<{ id: string; title: string }>();
     const dispatch = useAppDispatch();
     const playlists = useAppSelector((state) => state.playlists.items);
     const playlistsLoaded = useAppSelector((state) => state.playlists.loaded);
@@ -37,7 +38,10 @@ export default function PlaylistDetailScreen() {
     const playlist = playlists.find((item) => item.id === playlistId);
     const title = playlist?.title ?? params.title ?? "";
     const musics = playlist?.items ?? [];
-    const thumbnails = JSON.parse(params.thumbnails)
+    const thumbnails = musics
+        .slice(0, 4)
+        .map((music) => getMusicThumbnail(music, "large"))
+        .filter(Boolean);
 
     useEffect(() => {
         if (!playlistsLoaded) {
@@ -140,7 +144,7 @@ export default function PlaylistDetailScreen() {
                     <View style={styles.header}>
                         <View style={{ width: '100%', alignItems: 'center' }}>
                             <View style={styles.thumbnailWrapper}>
-                                {thumbnails.map((thumbnail: string, index: number) => (
+                                {thumbnails.map((thumbnail, index) => (
                                     <Image
                                         source={{ uri: thumbnail }}
                                         key={index}
@@ -150,7 +154,7 @@ export default function PlaylistDetailScreen() {
                             </View>
                         </View>
                         <Text style={styles.title}>{title}</Text>
-                        <View style={{ flexDirection: "row", gap: 15, alignItems: 'center' }}>
+                        <View>
                             <PlaylistAcitonButton
                                 onAdd={() => setModalVisible(true)}
                                 onDownload={handleDownloadPlaylist}

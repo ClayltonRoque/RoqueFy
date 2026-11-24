@@ -1,6 +1,7 @@
 import {
     fetchYouTubeData,
     getYouTubeId,
+    getYouTubeThumbnailUrls,
     sanitizeYouTubeAuthor,
     sanitizeYouTubeTitle,
 } from "@/src/services/youtubeApi";
@@ -43,6 +44,7 @@ export async function addMusicToLibrary(link: string): Promise<{
     }
 
     const supplementalLyrics = await searchLyrics(title, author);
+    const thumbnailUrls = getYouTubeThumbnailUrls(video.snippet.thumbnails);
     const music: Music = {
         id: video.id,
         link,
@@ -51,11 +53,9 @@ export async function addMusicToLibrary(link: string): Promise<{
         likeCount: Number(video.statistics?.likeCount ?? 0),
         viewCount: Number(video.statistics?.viewCount ?? 0),
         commentCount: Number(video.statistics?.commentCount ?? 0),
-        thumbnail:
-            video.snippet.thumbnails?.maxres?.url ??
-            video.snippet.thumbnails?.high?.url ??
-            video.snippet.thumbnails?.default?.url ??
-            "",
+        thumbnail: thumbnailUrls.medium,
+        thumbnailSmall: thumbnailUrls.small,
+        thumbnailLarge: thumbnailUrls.large,
         lyrics: {
             native: "",
             ...supplementalLyrics,
@@ -80,6 +80,7 @@ export async function addMusicToPlaylist(
 ): Promise<Music> {
     const video = await fetchYouTubeData(link);
     const author = sanitizeYouTubeAuthor(video.snippet.channelTitle);
+    const thumbnailUrls = getYouTubeThumbnailUrls(video.snippet.thumbnails);
     
     const music: Music = {
         id: video.id,
@@ -89,11 +90,9 @@ export async function addMusicToPlaylist(
         likeCount: Number(video.statistics?.likeCount ?? 0),
         viewCount: Number(video.statistics?.viewCount ?? 0),
         commentCount: Number(video.statistics?.commentCount ?? 0),
-        thumbnail:
-        video.snippet.thumbnails?.maxres?.url ??
-        video.snippet.thumbnails?.high?.url ??
-        video.snippet.thumbnails?.default?.url ??
-        "",
+        thumbnail: thumbnailUrls.medium,
+        thumbnailSmall: thumbnailUrls.small,
+        thumbnailLarge: thumbnailUrls.large,
         playlists: [{ id: playlistId, title: playlistTitle }],
         playCount: 0,
         lastPlayed: "",

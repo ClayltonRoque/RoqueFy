@@ -1,4 +1,5 @@
 import { Playlist } from "@/src/types/main";
+import { getMusicThumbnail } from "@/src/utils/musicThumbnail";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { router } from "expo-router";
 import React from "react";
@@ -12,30 +13,30 @@ import PlaylistCard from "../Playlist/Card";
 
 interface PlaylistListProps {
     playlists: Playlist[];
-    thumbnails: string[][];
     onMenuPress: (playlistId: string) => void;
 }
 
 export default function PlaylistList({
     playlists,
-    thumbnails,
     onMenuPress,
 }: PlaylistListProps) {
     return (
         <FlatList
             data={playlists}
             keyExtractor={(playlist) => playlist.id}
-            renderItem={({ item: playlist, index }) => (
+            renderItem={({ item: playlist }) => (
                 <View style={styles.item}>
                     <PlaylistCard
                         playlist={playlist}
-                        thumbs={thumbnails[index] || []}
+                        thumbs={playlist.items
+                            .slice(0, 4)
+                            .map((music) => getMusicThumbnail(music, "small"))
+                            .filter(Boolean)}
                         onPress={() => router.push({
                             pathname: "/playlist/[id]",
                             params: {
                                 id: playlist.id,
                                 title: playlist.title,
-                                thumbnails: JSON.stringify(thumbnails[index])
                             },
                         })}
                     />

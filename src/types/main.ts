@@ -7,6 +7,8 @@ export type Music = {
   viewCount: number;
   commentCount: number;
   thumbnail: string;
+  thumbnailSmall?: string;
+  thumbnailLarge?: string;
   lyrics?: LyricsSet;
   playlists: { id: string; title: string }[];
   playCount: number;
@@ -44,7 +46,6 @@ export type Playlist = {
   addedAt: number;
   isDownloaded: boolean;
 };
-
 
 
 
