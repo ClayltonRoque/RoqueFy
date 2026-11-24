@@ -1,35 +1,21 @@
 import type { YouTubeSearchVideo } from "@/src/services/youtubeSearch";
 import { Image } from "expo-image";
 import React from "react";
-import { Pressable, Text, View } from "react-native";
+import { Text, View } from "react-native";
 
 interface SearchResultCardProps {
   video: YouTubeSearchVideo;
-  onPress: (video: YouTubeSearchVideo) => void;
-  loading?: boolean;
-  disabled?: boolean;
 }
 
 export default React.memo(function SearchResultCard({
   video,
-  onPress,
-  loading = false,
-  disabled = false,
 }: SearchResultCardProps) {
   const thumbnail =
     video.snippet.thumbnails?.medium?.url ??
     video.snippet.thumbnails?.default?.url;
 
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={`Adicionar ${video.snippet.title} à biblioteca`}
-      disabled={disabled || loading}
-      onPress={() => onPress(video)}
-      className={`mb-3 flex-row overflow-hidden rounded-xl border border-[#3c3c4c] bg-[#22223b] ${
-        loading ? "opacity-60" : "active:opacity-80"
-      }`}
-    >
+    <View className="mb-3 flex-row overflow-hidden rounded-xl border border-[#3c3c4c] bg-[#22223b]">
       {thumbnail ? (
         <Image
           source={{ uri: thumbnail }}
@@ -49,10 +35,7 @@ export default React.memo(function SearchResultCard({
         <Text className="text-xs text-[#8E8E93]" numberOfLines={1}>
           {video.snippet.channelTitle}
         </Text>
-        <Text className="mt-1 text-xs font-semibold text-primary">
-          {loading ? "Adicionando..." : "Toque para adicionar"}
-        </Text>
       </View>
-    </Pressable>
+    </View>
   );
 });

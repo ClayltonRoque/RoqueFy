@@ -1,13 +1,10 @@
 import SearchBar from "@/src/components/Search/SearchBar";
 import SearchResultCard from "@/src/components/Search/SearchResultCard";
-import { musicToRouteParams } from "@/src/services/musicNavigation";
-import { addMusicToLibrary } from "@/src/services/musicService";
 import { searchYouTubeVideos, type YouTubeSearchVideo } from "@/src/services/youtubeSearch";
 import Header from "@/src/shared/components/Header";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { useRouter } from "expo-router";
 import React, { useEffect, useRef, useState } from "react";
-import { ActivityIndicator, Alert, FlatList, Text, View } from "react-native";
+import { ActivityIndicator, FlatList, Text, View } from "react-native";
 
 const RECENT_SEARCHES_KEY = "recentSearches";
 
@@ -22,12 +19,10 @@ function isYouTubeSearchVideo(value: unknown): value is YouTubeSearchVideo {
 }
 
 export default function SearchScreen() {
-  const router = useRouter();
   const [results, setResults] = useState<YouTubeSearchVideo[]>([]);
   const [recentSearches, setRecentSearches] = useState<YouTubeSearchVideo[]>([]);
   const [submittedQuery, setSubmittedQuery] = useState("");
   const [searching, setSearching] = useState(false);
-  const [savingVideoId, setSavingVideoId] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const searchRequestId = useRef(0);
 
@@ -103,26 +98,6 @@ export default function SearchScreen() {
     }
   }
 
-  async function handleAddVideo(video: YouTubeSearchVideo) {
-    setSavingVideoId(video.id);
-    try {
-      const { music } = await addMusicToLibrary(
-        `https://www.youtube.com/watch?v=${video.id}`
-      );
-      router.push({
-        pathname: "/music/[id]",
-        params: musicToRouteParams(music),
-      });
-    } catch (error) {
-      Alert.alert(
-        "Erro",
-        error instanceof Error ? error.message : "Não foi possível adicionar a música."
-      );
-    } finally {
-      setSavingVideoId(null);
-    }
-  }
-
   const displayedVideos = results.length > 0
     ? results
     : !submittedQuery
@@ -163,12 +138,7 @@ export default function SearchScreen() {
               data={displayedVideos}
               keyExtractor={(video) => video.id}
               renderItem={({ item }) => (
-                <SearchResultCard
-                  video={item}
-                  onPress={handleAddVideo}
-                  loading={savingVideoId === item.id}
-                  disabled={savingVideoId !== null}
-                />
+                <SearchResultCard video={item} />
               )}
               showsVerticalScrollIndicator={false}
               contentContainerStyle={{ paddingBottom: 24 }}
