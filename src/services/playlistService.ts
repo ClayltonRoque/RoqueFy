@@ -53,6 +53,16 @@ function normalizePlaylistMusic(
         typeof music.lyrics === "object" && music.lyrics !== null
             ? music.lyrics
             : undefined;
+    const savedLyricsSearch = music.lyricsSearch;
+    const lyricsSearch =
+        savedLyricsSearch &&
+        typeof savedLyricsSearch.title === "string" &&
+        typeof savedLyricsSearch.author === "string"
+            ? {
+                title: savedLyricsSearch.title,
+                author: savedLyricsSearch.author,
+            }
+            : undefined;
     const thumbnailSmall =
         typeof music.thumbnailSmall === "string" ? music.thumbnailSmall : undefined;
     const thumbnailLarge =
@@ -70,6 +80,7 @@ function normalizePlaylistMusic(
         thumbnailSmall,
         thumbnailLarge,
         ...(lyrics ? { lyrics } : {}),
+        ...(lyricsSearch ? { lyricsSearch } : {}),
         playlists: updatedPlaylists,
         playCount: Number(music.playCount) || 0,
         lastPlayed: typeof music.lastPlayed === "string" ? music.lastPlayed : "",

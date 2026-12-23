@@ -81,6 +81,15 @@ function normalizeMusic(value: unknown): Music | null {
       )
     : [];
   const lyrics = isLyricsSet(value.lyrics) ? value.lyrics : undefined;
+  const lyricsSearch =
+    isRecord(value.lyricsSearch) &&
+    typeof value.lyricsSearch.title === "string" &&
+    typeof value.lyricsSearch.author === "string"
+      ? {
+          title: value.lyricsSearch.title,
+          author: value.lyricsSearch.author,
+        }
+      : undefined;
 
   return {
     id,
@@ -98,6 +107,7 @@ function normalizeMusic(value: unknown): Music | null {
       ? { thumbnailLarge: value.thumbnailLarge }
       : {}),
     ...(lyrics ? { lyrics } : {}),
+    ...(lyricsSearch ? { lyricsSearch } : {}),
     playlists,
     playCount: toCount(value.playCount),
     lastPlayed: typeof value.lastPlayed === "string" ? value.lastPlayed : "",
@@ -127,7 +137,10 @@ function sameLibrary(current: Music[], next: Music[]): boolean {
         music.thumbnail === nextMusic.thumbnail &&
         music.playCount === nextMusic.playCount &&
         music.lastPlayed === nextMusic.lastPlayed &&
-        music.link === nextMusic.link
+        music.link === nextMusic.link &&
+        music.lyricsSearch?.title === nextMusic.lyricsSearch?.title &&
+        music.lyricsSearch?.author === nextMusic.lyricsSearch?.author &&
+        JSON.stringify(music.lyrics) === JSON.stringify(nextMusic.lyrics)
       );
     })
   );
