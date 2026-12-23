@@ -25,6 +25,13 @@ async function readList<T>(key: string): Promise<T[]> {
     return parsed as T[];
 }
 
+export async function findMusicInLibrary(
+    musicId: string
+): Promise<Music | undefined> {
+    const library = await readList<Music>(MUSICS_KEY);
+    return library.find((music) => music.id === musicId);
+}
+
 export async function addMusicToLibrary(link: string): Promise<{
     music: Music;
     library: Music[];

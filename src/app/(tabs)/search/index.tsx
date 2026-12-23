@@ -1,12 +1,19 @@
 import SearchBar from "@/src/components/Search/SearchBar";
 import SearchResultCard from "@/src/components/Search/SearchResultCard";
+import {
+  addMusicToLibrary,
+  findMusicInLibrary,
+} from "@/src/services/musicService";
+import { musicToRouteParams } from "@/src/services/musicNavigation";
 import { searchYouTubeVideos, type YouTubeSearchVideo } from "@/src/services/youtubeSearch";
 import Header from "@/src/shared/components/Header";
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import { useRouter } from "expo-router";
 import React, { useEffect, useRef, useState } from "react";
-import { ActivityIndicator, FlatList, Text, View } from "react-native";
+import { ActivityIndicator, Alert, FlatList, Text, View } from "react-native";
 
 const RECENT_SEARCHES_KEY = "recentSearches";
+const MAX_RECENT_SEARCHES = 10;
 
 function isYouTubeSearchVideo(value: unknown): value is YouTubeSearchVideo {
   if (typeof value !== "object" || value === null) return false;
@@ -19,12 +26,25 @@ function isYouTubeSearchVideo(value: unknown): value is YouTubeSearchVideo {
 }
 
 export default function SearchScreen() {
+  const router = useRouter();
   const [results, setResults] = useState<YouTubeSearchVideo[]>([]);
   const [recentSearches, setRecentSearches] = useState<YouTubeSearchVideo[]>([]);
   const [submittedQuery, setSubmittedQuery] = useState("");
   const [searching, setSearching] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const searchRequestId = useRef(0);
+  const recentSearchesRef = useRef<YouTubeSearchVideo[]>([]);
+  const openingVideoIds = useRef(new Set<string>());
+
+  async function saveRecentVideo(video: YouTubeSearchVideo) {
+    const updatedRecents = [
+      video,
+      ...recentSearchesRef.current.filter((recent) => recent.id !== video.id),
+    ].slice(0, MAX_RECENT_SEARCHES);
+    recentSearchesRef.current = updatedRecents;
+    setRecentSearches(updatedRecents);
+    await AsyncStorage.setItem(RECENT_SEARCHES_KEY, JSON.stringify(updatedRecents));
+  }
 
   useEffect(() => {
     let isActive = true;
@@ -37,7 +57,15 @@ export default function SearchScreen() {
           throw new Error("O histórico de buscas salvo está inválido.");
         }
         if (isActive) {
-          setRecentSearches(parsed.filter(isYouTubeSearchVideo).slice(0, 10));
+          const loadedRecents = [
+            ...recentSearchesRef.current,
+            ...parsed.filter(isYouTubeSearchVideo),
+          ].filter(
+            (video, index, videos) =>
+              videos.findIndex((candidate) => candidate.id === video.id) === index
+          ).slice(0, MAX_RECENT_SEARCHES);
+          recentSearchesRef.current = loadedRecents;
+          setRecentSearches(loadedRecents);
         }
       } catch (error) {
         if (isActive) {
@@ -69,16 +97,8 @@ export default function SearchScreen() {
 
       setResults(videos);
       if (videos.length > 0) {
-        const updatedRecents = [
-          videos[0],
-          ...recentSearches.filter((video) => video.id !== videos[0].id),
-        ].slice(0, 10);
-        setRecentSearches(updatedRecents);
         try {
-          await AsyncStorage.setItem(
-            RECENT_SEARCHES_KEY,
-            JSON.stringify(updatedRecents)
-          );
+          await saveRecentVideo(videos[0]);
         } catch (error) {
           setErrorMessage(
             error instanceof Error
@@ -98,6 +118,77 @@ export default function SearchScreen() {
     }
   }
 
+  function handleQueryChange(query: string) {
+    if (query.trim()) return;
+    searchRequestId.current += 1;
+    setSubmittedQuery("");
+    setResults([]);
+    setSearching(false);
+    setErrorMessage(null);
+  }
+
+  async function handleRemoveRecent(videoId: string) {
+    const updatedRecents = recentSearchesRef.current.filter(
+      (video) => video.id !== videoId
+    );
+
+    try {
+      await AsyncStorage.setItem(
+        RECENT_SEARCHES_KEY,
+        JSON.stringify(updatedRecents)
+      );
+      recentSearchesRef.current = updatedRecents;
+      setRecentSearches(updatedRecents);
+    } catch (error) {
+      Alert.alert(
+        "Erro",
+        error instanceof Error
+          ? `Não foi possível remover a busca recente: ${error.message}`
+          : "Não foi possível remover a busca recente."
+      );
+    }
+  }
+
+  async function handleVideoPress(video: YouTubeSearchVideo) {
+    if (openingVideoIds.current.has(video.id)) return;
+    openingVideoIds.current.add(video.id);
+
+    try {
+      const music =
+        (await findMusicInLibrary(video.id)) ??
+        (
+          await addMusicToLibrary(
+            `https://www.youtube.com/watch?v=${encodeURIComponent(video.id)}`
+          )
+        ).music;
+
+      try {
+        await saveRecentVideo(video);
+      } catch (error) {
+        Alert.alert(
+          "Aviso",
+          error instanceof Error
+            ? `Música pronta, mas não foi possível salvar o histórico: ${error.message}`
+            : "Música pronta, mas não foi possível salvar o histórico."
+        );
+      }
+
+      router.push({
+        pathname: "/music/[id]",
+        params: musicToRouteParams(music),
+      });
+    } catch (error) {
+      Alert.alert(
+        "Erro",
+        error instanceof Error
+          ? error.message
+          : "Não foi possível abrir os detalhes da música."
+      );
+    } finally {
+      openingVideoIds.current.delete(video.id);
+    }
+  }
+
   const displayedVideos = results.length > 0
     ? results
     : !submittedQuery
@@ -109,7 +200,11 @@ export default function SearchScreen() {
     <View className="flex-1 bg-[#2a2a40]">
       <Header />
       <View className="flex-1 px-4 pt-4">
-        <SearchBar onSearch={handleSearch} loading={searching} />
+        <SearchBar
+          onSearch={handleSearch}
+          onQueryChange={handleQueryChange}
+          loading={searching}
+        />
         {errorMessage ? (
           <Text className="mb-3 text-sm text-amber-300">{errorMessage}</Text>
         ) : null}
@@ -138,7 +233,15 @@ export default function SearchScreen() {
               data={displayedVideos}
               keyExtractor={(video) => video.id}
               renderItem={({ item }) => (
-                <SearchResultCard video={item} />
+                <SearchResultCard
+                  video={item}
+                  onPress={() => void handleVideoPress(item)}
+                  onRemove={
+                    showRecents
+                      ? () => void handleRemoveRecent(item.id)
+                      : undefined
+                  }
+                />
               )}
               showsVerticalScrollIndicator={false}
               contentContainerStyle={{ paddingBottom: 24 }}

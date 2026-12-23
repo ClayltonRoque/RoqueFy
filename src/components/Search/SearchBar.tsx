@@ -10,10 +10,15 @@ import {
 
 interface SearchBarProps {
   onSearch: (query: string) => void;
+  onQueryChange?: (query: string) => void;
   loading?: boolean;
 }
 
-export default function SearchBar({ onSearch, loading = false }: SearchBarProps) {
+export default function SearchBar({
+  onSearch,
+  onQueryChange,
+  loading = false,
+}: SearchBarProps) {
   const [query, setQuery] = useState("");
   const [suggestions, setSuggestions] = useState<string[]>([]);
   const [suggestionsError, setSuggestionsError] = useState<string | null>(null);
@@ -95,7 +100,10 @@ export default function SearchBar({ onSearch, loading = false }: SearchBarProps)
           placeholder="Buscar músicas..."
           placeholderTextColor="#8E8E93"
           value={query}
-          onChangeText={setQuery}
+          onChangeText={(value) => {
+            setQuery(value);
+            onQueryChange?.(value);
+          }}
           onSubmitEditing={() => submitSearch()}
           onFocus={() => {
             if (suggestions.length) setSuggestionsVisible(true);
@@ -104,6 +112,19 @@ export default function SearchBar({ onSearch, loading = false }: SearchBarProps)
           autoCorrect={false}
           autoCapitalize="none"
         />
+        {query.length > 0 ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Limpar busca"
+            onPress={() => {
+              setQuery("");
+              onQueryChange?.("");
+            }}
+            hitSlop={8}
+          >
+            <Feather name="x" size={18} color="#b3b3d1" />
+          </Pressable>
+        ) : null}
         {loading || loadingSuggestions ? (
           <ActivityIndicator size="small" color="#C116C8" />
         ) : null}
