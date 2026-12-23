@@ -11,6 +11,7 @@ export type Music = {
   thumbnailSmall?: string;
   thumbnailLarge?: string;
   lyrics?: LyricsSet;
+  lyricsSource?: "file" | "search";
   lyricsSearch?: {
     title: string;
     author: string;

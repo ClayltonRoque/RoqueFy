@@ -56,7 +56,8 @@ export async function updateMusicDuration(
 export async function updateMusicLyrics(
     musicId: string,
     lyrics: NonNullable<Music["lyrics"]>,
-    lyricsSearch: NonNullable<Music["lyricsSearch"]>
+    lyricsSearch?: NonNullable<Music["lyricsSearch"]>,
+    lyricsSource?: NonNullable<Music["lyricsSource"]>
 ): Promise<void> {
     const library = await readList<Music>(MUSICS_KEY);
     const musicIndex = library.findIndex((music) => music.id === musicId);
@@ -65,10 +66,18 @@ export async function updateMusicLyrics(
         throw new Error("A música não foi encontrada na biblioteca.");
     }
 
+    if (
+        library[musicIndex].lyricsSource === "file" &&
+        lyricsSource !== "file"
+    ) {
+        return;
+    }
+
     library[musicIndex] = {
         ...library[musicIndex],
         lyrics,
-        lyricsSearch,
+        ...(lyricsSearch ? { lyricsSearch } : {}),
+        ...(lyricsSource ? { lyricsSource } : {}),
     };
     await AsyncStorage.setItem(MUSICS_KEY, JSON.stringify(library));
 }

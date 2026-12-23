@@ -5,16 +5,23 @@ import {
     searchLyricaLyrics,
 } from "@/src/services/lyricaApi";
 import {
+    MAX_LYRICS_FILE_SIZE_BYTES,
+    parseLyricsFileContent,
+} from "@/src/services/lyricsFileService";
+import {
     findMusicInLibrary,
     updateMusicDuration,
     updateMusicLyrics,
 } from "@/src/services/musicService";
 import { fetchYouTubeData } from "@/src/services/youtubeApi";
+import * as DocumentPicker from "expo-document-picker";
+import { File as ExpoFile } from "expo-file-system";
 import { useAppSelector } from "@/src/store/hooks";
 import type { LyricsLanguage, LyricsSet, Music } from "@/src/types/main";
 import { Feather } from "@expo/vector-icons";
 import { memo, useCallback, useEffect, useRef, useState } from "react";
 import {
+    ActivityIndicator,
     Alert,
     ScrollView,
     Text,
@@ -118,6 +125,7 @@ function MusicLyrics({ musicId, title, author }: MusicLyricsProps) {
     const [lyricsTitle, setLyricsTitle] = useState(title);
     const [lyricsAuthor, setLyricsAuthor] = useState(author);
     const [lyricsLoading, setLyricsLoading] = useState(false);
+    const [importingLyrics, setImportingLyrics] = useState(false);
 
     const [hasGeniusRomanized, setHasGeniusRomanized] = useState(false);
     const [activeLyrics, setActiveLyrics] = useState<LyricsLanguage>("native");
@@ -126,6 +134,7 @@ function MusicLyrics({ musicId, title, author }: MusicLyricsProps) {
 
     const lyricsScrollRef = useRef<ScrollView>(null);
     const lyricLineOffsets = useRef<number[]>([]);
+    const lyricsRequestIdRef = useRef(0);
     const currentMusic = queue[currentIndex];
     const currentMusicDurationSeconds = currentMusic?.durationSeconds;
     const currentMusicLink = currentMusic?.link;
@@ -135,16 +144,21 @@ function MusicLyrics({ musicId, title, author }: MusicLyricsProps) {
         nextTitle: string,
         nextAuthor: string,
         durationSeconds?: number,
-        preserveExisting = false
+        preserveExisting = false,
+        requestId?: number,
     ): Promise<LyricsSet | null> => {
         const normalizedTitle = nextTitle.trim();
         const normalizedAuthor = nextAuthor.trim();
+        const isCurrentRequest = () =>
+            requestId === undefined || requestId === lyricsRequestIdRef.current;
 
         if (!normalizedTitle || !normalizedAuthor) return null;
 
-        setLyricsLoading(true);
-        setLyricsTitle(normalizedTitle);
-        setLyricsAuthor(normalizedAuthor);
+        if (isCurrentRequest()) {
+            setLyricsLoading(true);
+            setLyricsTitle(normalizedTitle);
+            setLyricsAuthor(normalizedAuthor);
+        }
 
         try {
             const { native, romanized, syncedLyrics } = await searchLrcLibLyrics(
@@ -152,6 +166,7 @@ function MusicLyrics({ musicId, title, author }: MusicLyricsProps) {
                 normalizedAuthor,
                 durationSeconds,
             );
+            if (!isCurrentRequest()) return null;
 
             let lyricaLyrics: LyricsSet | null = null;
             if (
@@ -165,9 +180,12 @@ function MusicLyrics({ musicId, title, author }: MusicLyricsProps) {
                         durationSeconds,
                     );
                 } catch (error) {
-                    console.warn("Lyrica lyrics fallback failed.", error);
+                    if (isCurrentRequest()) {
+                        console.warn("Lyrica lyrics fallback failed.", error);
+                    }
                 }
             }
+            if (!isCurrentRequest()) return null;
 
             const resolvedNative =
                 native.trim() ? native : lyricaLyrics?.native || "";
@@ -183,7 +201,7 @@ function MusicLyrics({ musicId, title, author }: MusicLyricsProps) {
                 resolvedSyncedLyrics,
             );
 
-            if (!preserveExisting) {
+            if (!preserveExisting && isCurrentRequest()) {
                 setLyrics({
                     ...initialLyrics,
                     native: resolvedNative || LYRICS_NOT_FOUND_MESSAGE,
@@ -191,7 +209,7 @@ function MusicLyrics({ musicId, title, author }: MusicLyricsProps) {
                 setHasGeniusRomanized(false);
             }
 
-            if (resolvedNative) {
+            if (resolvedNative && isCurrentRequest()) {
                 setActiveLyrics("native");
                 setSearchModalVisible(false);
             }
@@ -201,6 +219,7 @@ function MusicLyrics({ musicId, title, author }: MusicLyricsProps) {
                 normalizedAuthor,
                 resolvedSyncedLyrics,
             );
+            if (!isCurrentRequest()) return null;
 
             const updatedLyrics: LyricsSet = {
                 ...initialLyrics,
@@ -213,41 +232,46 @@ function MusicLyrics({ musicId, title, author }: MusicLyricsProps) {
                 syncedLyricsByLanguage: geniusLyrics.syncedLyricsByLanguage,
             };
             const hasLyrics = hasLyricsContent(updatedLyrics);
-            if (hasLyrics || !preserveExisting) {
+            if ((hasLyrics || !preserveExisting) && isCurrentRequest()) {
                 setLyrics(updatedLyrics);
                 setHasGeniusRomanized(Boolean(geniusLyrics.romanized));
             }
-            if (hasLyrics) {
+            if (hasLyrics && isCurrentRequest()) {
                 setActiveLyrics(getFirstLyricsLanguage(updatedLyrics));
             }
             return hasLyrics ? updatedLyrics : null;
         } catch {
-            if (!preserveExisting) {
+            if (!preserveExisting && isCurrentRequest()) {
                 setLyrics({ native: LYRICS_NOT_FOUND_MESSAGE, romanized: "" });
                 setHasGeniusRomanized(false);
             }
             return null;
         } finally {
-            setLyricsLoading(false);
+            if (isCurrentRequest()) setLyricsLoading(false);
         }
     }, []);
 
     const updateLyrics = useCallback(async (nextTitle: string, nextAuthor: string) => {
+        const requestId = ++lyricsRequestIdRef.current;
+        const durationSeconds =
+            trackDurationSeconds ??
+            (isCurrentTrack && currentMusicDurationSeconds
+                ? currentMusicDurationSeconds
+                : undefined);
         const updatedLyrics = await fetchLyrics(
             nextTitle,
             nextAuthor,
-            trackDurationSeconds ??
-                (isCurrentTrack && currentMusicDurationSeconds
-                    ? currentMusicDurationSeconds
-                    : undefined)
+            durationSeconds,
+            false,
+            requestId
         );
-        if (!updatedLyrics) return;
+        if (!updatedLyrics || requestId !== lyricsRequestIdRef.current) return;
 
         try {
             await updateMusicLyrics(musicId, updatedLyrics, {
                 title: nextTitle.trim(),
                 author: nextAuthor.trim(),
-            });
+            }, "search");
         } catch (error) {
             Alert.alert(
                 "Erro",
@@ -258,10 +282,57 @@ function MusicLyrics({ musicId, title, author }: MusicLyricsProps) {
         }
     }, [currentMusicDurationSeconds, fetchLyrics, isCurrentTrack, musicId, trackDurationSeconds]);
 
+    async function importLyricsFromFile() {
+        if (importingLyrics) return;
+
+        let invalidatedRequest = false;
+        setImportingLyrics(true);
+        try {
+            const result = await DocumentPicker.getDocumentAsync({
+                type: "*/*",
+                copyToCacheDirectory: true,
+                multiple: false,
+            });
+            if (result.canceled) return;
+
+            const asset = result.assets[0];
+            if (!asset) {
+                throw new Error("Nenhum arquivo foi selecionado.");
+            }
+            if (asset.size !== undefined && asset.size > MAX_LYRICS_FILE_SIZE_BYTES) {
+                throw new Error("O arquivo de letra excede o limite de 1 MB.");
+            }
+
+            const contents = await new ExpoFile(asset.uri).text();
+            const importedLyrics = parseLyricsFileContent(asset.name, contents);
+            ++lyricsRequestIdRef.current;
+            invalidatedRequest = true;
+            await updateMusicLyrics(musicId, importedLyrics, undefined, "file");
+
+            setLyrics(importedLyrics);
+            setLyricsLoading(false);
+            setHasGeniusRomanized(false);
+            setActiveLyrics("native");
+            setSearchModalVisible(false);
+        } catch (error) {
+            if (invalidatedRequest) setLyricsLoading(false);
+            Alert.alert(
+                "Não foi possível importar a letra",
+                error instanceof Error
+                    ? error.message
+                    : "Verifique o arquivo e tente novamente."
+            );
+        } finally {
+            setImportingLyrics(false);
+        }
+    }
+
     useEffect(() => {
         let isActive = true;
+        const requestId = ++lyricsRequestIdRef.current;
 
         async function loadLyrics() {
+            setLyricsLoading(true);
             setTrackDurationSeconds(undefined);
             let savedMusic: Music | undefined;
             try {
@@ -276,7 +347,7 @@ function MusicLyrics({ musicId, title, author }: MusicLyricsProps) {
                     );
                 }
             }
-            if (!isActive) return;
+            if (!isActive || requestId !== lyricsRequestIdRef.current) return;
 
             const savedSearchTitle = savedMusic?.lyricsSearch?.title;
             const savedSearchAuthor = savedMusic?.lyricsSearch?.author;
@@ -290,6 +361,21 @@ function MusicLyrics({ musicId, title, author }: MusicLyricsProps) {
                     : author;
             const savedLyrics = savedMusic?.lyrics;
             const preserveSavedLyrics = hasLyricsContent(savedLyrics);
+            if (
+                savedMusic?.lyricsSource === "file" &&
+                preserveSavedLyrics &&
+                savedLyrics
+            ) {
+                setTrackDurationSeconds(savedMusic.durationSeconds);
+                setLyrics(savedLyrics);
+                setHasGeniusRomanized(
+                    Boolean(savedLyrics.syncedLyricsByLanguage?.romanized?.length)
+                );
+                setActiveLyrics(getFirstLyricsLanguage(savedLyrics));
+                setLyricsLoading(false);
+                return;
+            }
+
             let durationSeconds =
                 savedMusic?.durationSeconds ??
                 (isCurrentTrack ? currentMusicDurationSeconds : undefined);
@@ -323,7 +409,7 @@ function MusicLyrics({ musicId, title, author }: MusicLyricsProps) {
                     }
                 }
             }
-            if (!isActive) return;
+            if (!isActive || requestId !== lyricsRequestIdRef.current) return;
             setTrackDurationSeconds(durationSeconds);
 
             setLyricsTitle(searchTitle);
@@ -340,15 +426,21 @@ function MusicLyrics({ musicId, title, author }: MusicLyricsProps) {
                 searchTitle,
                 searchAuthor,
                 durationSeconds,
-                preserveSavedLyrics
+                preserveSavedLyrics,
+                requestId
             );
-            if (!isActive || !savedMusic || !updatedLyrics) return;
+            if (
+                !isActive ||
+                requestId !== lyricsRequestIdRef.current ||
+                !savedMusic ||
+                !updatedLyrics
+            ) return;
 
             try {
                 await updateMusicLyrics(musicId, updatedLyrics, {
                     title: searchTitle.trim(),
                     author: searchAuthor.trim(),
-                });
+                }, "search");
             } catch (error) {
                 if (isActive) {
                     Alert.alert(
@@ -403,14 +495,31 @@ function MusicLyrics({ musicId, title, author }: MusicLyricsProps) {
                 <Text className="text-xs font-bold uppercase tracking-[2px] text-white/55">
                     Letra
                 </Text>
-                <TouchableOpacity
-                    accessibilityLabel="Selecionar idioma da letra"
-                    className="flex-row items-center gap-2 rounded-full bg-[#2a2a40] px-3 py-2"
-                    onPress={() => setLanguageModalVisible(true)}
-                >
-                    <Feather name="globe" size={15} color="#d84bdd" />
-                    <Text className="text-xs text-white">{activeLyrics}</Text>
-                </TouchableOpacity>
+                <View className="flex-row items-center gap-2">
+                    <TouchableOpacity
+                        accessibilityRole="button"
+                        accessibilityLabel="Importar letra de arquivo"
+                        accessibilityHint="Aceita arquivos LRC, SRT ou TXT."
+                        className="flex-row items-center gap-2 rounded-full bg-[#2a2a40] px-3 py-2"
+                        disabled={importingLyrics}
+                        onPress={() => void importLyricsFromFile()}
+                    >
+                        {importingLyrics ? (
+                            <ActivityIndicator size="small" color="#d84bdd" />
+                        ) : (
+                            <Feather name="upload" size={15} color="#d84bdd" />
+                        )}
+                        <Text className="text-xs text-white">Importar</Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity
+                        accessibilityLabel="Selecionar idioma da letra"
+                        className="flex-row items-center gap-2 rounded-full bg-[#2a2a40] px-3 py-2"
+                        onPress={() => setLanguageModalVisible(true)}
+                    >
+                        <Feather name="globe" size={15} color="#d84bdd" />
+                        <Text className="text-xs text-white">{activeLyrics}</Text>
+                    </TouchableOpacity>
+                </View>
             </View>
             <ScrollView ref={lyricsScrollRef} className="flex-1 w-full">
                 <View className="items-center gap-2 px-1 pb-4 pt-2">

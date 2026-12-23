@@ -81,6 +81,10 @@ function normalizeMusic(value: unknown): Music | null {
       )
     : [];
   const lyrics = isLyricsSet(value.lyrics) ? value.lyrics : undefined;
+  const lyricsSource =
+    value.lyricsSource === "file" || value.lyricsSource === "search"
+      ? value.lyricsSource
+      : undefined;
   const lyricsSearch =
     isRecord(value.lyricsSearch) &&
     typeof value.lyricsSearch.title === "string" &&
@@ -114,6 +118,7 @@ function normalizeMusic(value: unknown): Music | null {
       : {}),
     ...(durationSeconds ? { durationSeconds } : {}),
     ...(lyrics ? { lyrics } : {}),
+    ...(lyricsSource ? { lyricsSource } : {}),
     ...(lyricsSearch ? { lyricsSearch } : {}),
     playlists,
     playCount: toCount(value.playCount),
@@ -146,6 +151,7 @@ function sameLibrary(current: Music[], next: Music[]): boolean {
         music.lastPlayed === nextMusic.lastPlayed &&
         music.link === nextMusic.link &&
         music.durationSeconds === nextMusic.durationSeconds &&
+        music.lyricsSource === nextMusic.lyricsSource &&
         music.lyricsSearch?.title === nextMusic.lyricsSearch?.title &&
         music.lyricsSearch?.author === nextMusic.lyricsSearch?.author &&
         JSON.stringify(music.lyrics) === JSON.stringify(nextMusic.lyrics)

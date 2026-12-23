@@ -53,6 +53,10 @@ function normalizePlaylistMusic(
         typeof music.lyrics === "object" && music.lyrics !== null
             ? music.lyrics
             : undefined;
+    const lyricsSource =
+        music.lyricsSource === "file" || music.lyricsSource === "search"
+            ? music.lyricsSource
+            : undefined;
     const savedLyricsSearch = music.lyricsSearch;
     const lyricsSearch =
         savedLyricsSearch &&
@@ -87,6 +91,7 @@ function normalizePlaylistMusic(
         thumbnailLarge,
         ...(durationSeconds ? { durationSeconds } : {}),
         ...(lyrics ? { lyrics } : {}),
+        ...(lyricsSource ? { lyricsSource } : {}),
         ...(lyricsSearch ? { lyricsSearch } : {}),
         playlists: updatedPlaylists,
         playCount: Number(music.playCount) || 0,
