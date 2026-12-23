@@ -17,6 +17,25 @@ export function getYouTubeId(url: string): string | null {
   return match ? match[1] : null;
 }
 
+export function parseYouTubeDurationSeconds(
+  duration: unknown
+): number | undefined {
+  if (typeof duration !== "string") return undefined;
+
+  const match = duration.match(
+    /^PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+(?:\.\d+)?)S)?$/i
+  );
+  if (!match) return undefined;
+
+  const seconds =
+    Number(match[1] ?? 0) * 3600 +
+    Number(match[2] ?? 0) * 60 +
+    Number(match[3] ?? 0);
+  return Number.isFinite(seconds) && seconds > 0
+    ? Math.round(seconds)
+    : undefined;
+}
+
 export function getYouTubePlaylistId(url: string): string {
   if (!url) throw new Error("URL vazia");
 
@@ -97,7 +116,7 @@ function findThumbnail(
 export async function fetchYouTubeData(youtubeLink: string, linkId?: string) {
   const id = linkId || getYouTubeId(youtubeLink);
 
-  const url = `https://www.googleapis.com/youtube/v3/videos?fields=items(id,snippet(channelTitle,title,thumbnails),statistics)&part=snippet,statistics&id=${id}&key=${youtubeKeyApi}`;
+  const url = `https://www.googleapis.com/youtube/v3/videos?fields=items(id,snippet(channelTitle,title,thumbnails),statistics,contentDetails(duration))&part=snippet,statistics,contentDetails&id=${id}&key=${youtubeKeyApi}`;
 
   const response = await fetch(url);
 
@@ -106,7 +125,11 @@ export async function fetchYouTubeData(youtubeLink: string, linkId?: string) {
   if (!json.items || json.items.length === 0) {
     throw new Error("Vídeo não encontrado ou API sem permissão");
   }
-  return json.items[0];
+  const video = json.items[0];
+  return {
+    ...video,
+    durationSeconds: parseYouTubeDurationSeconds(video.contentDetails?.duration),
+  };
 }
 
 export function getYouTubeThumbnailUrls(
@@ -155,7 +178,7 @@ export async function getPlaylistItemsIds(playlistId: string, pageToken?: string
 }
 
 export async function getPlaylistItems(itemsIds: string) {
-  const url = `https://www.googleapis.com/youtube/v3/videos?part=snippet,statistics&id=${itemsIds}&key=${youtubeKeyApi}`;
+  const url = `https://www.googleapis.com/youtube/v3/videos?part=snippet,statistics,contentDetails&id=${itemsIds}&key=${youtubeKeyApi}`;
 
   const itemsRes = await fetch(url);
 
@@ -186,6 +209,7 @@ export async function getPlaylistItems(itemsIds: string) {
         thumbnail: thumbnailUrls.medium,
         thumbnailSmall: thumbnailUrls.small,
         thumbnailLarge: thumbnailUrls.large,
+        durationSeconds: parseYouTubeDurationSeconds(item.contentDetails?.duration),
         lyrics: "",
       };
     })

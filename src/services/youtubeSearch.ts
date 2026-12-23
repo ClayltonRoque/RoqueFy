@@ -3,6 +3,7 @@ import { fetchYouTubeData } from "@/src/services/youtubeApi";
 
 export type YouTubeSearchVideo = {
   id: string;
+  durationSeconds?: number;
   snippet: {
     title: string;
     channelTitle: string;

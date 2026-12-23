@@ -48,13 +48,26 @@ const romanizeJapaneseLyrics = (lyrics: string) => {
   return romanized === lyrics ? "" : romanized;
 };
 
-const findBestCandidate = (items: LrcLibCandidate[], title: string, artist: string) => {
+const durationMatches = (
+  candidate: LrcLibCandidate,
+  durationSeconds: number
+) =>
+  typeof candidate.duration === "number" &&
+  Number.isFinite(candidate.duration) &&
+  Math.round(candidate.duration) === Math.round(durationSeconds);
+
+const findBestCandidate = (
+  items: LrcLibCandidate[],
+  title: string,
+  artist: string,
+  durationSeconds?: number
+) => {
   const normalizedTitle = normalize(title);
   const normalizedArtist = normalize(artist);
 
   if (!items.length) return null;
 
-  return [...items].sort((left, right) => {
+  const rankedItems = [...items].sort((left, right) => {
     const leftTitle = normalize(getCandidateTitle(left));
     const rightTitle = normalize(getCandidateTitle(right));
     const leftArtist = normalize(getCandidateArtist(left));
@@ -73,7 +86,10 @@ const findBestCandidate = (items: LrcLibCandidate[], title: string, artist: stri
       Number(rightArtist.includes(normalizedArtist)) * 1;
 
     return rightRank - leftRank;
-  })[0];
+  });
+
+  if (durationSeconds === undefined) return rankedItems[0];
+  return rankedItems.find((item) => durationMatches(item, durationSeconds)) ?? items[0];
 };
 
 export const parseSyncedLyrics = (raw: unknown): SyncedLyricLine[] => {
@@ -190,15 +206,24 @@ const requestLrcLibJson = async (url: URL) => {
   return null;
 };
 
-export const getLrcLibLyrics = async (title: string, artist: string) => {
+export const getLrcLibLyrics = async (
+  title: string,
+  artist: string,
+  durationSeconds?: number
+) => {
   const exactUrl = new URL("https://lrclib.net/api/get");
   exactUrl.searchParams.set("track_name", title);
   exactUrl.searchParams.set("artist_name", artist);
 
   const exactPayload = await requestLrcLibJson(exactUrl);
+  const exactCandidate = hasLyricsData(exactPayload) ? exactPayload : null;
 
-  if (hasLyricsData(exactPayload)) {
-    return buildLyricsSet(exactPayload);
+  if (
+    exactCandidate &&
+    (durationSeconds === undefined ||
+      durationMatches(exactCandidate, durationSeconds))
+  ) {
+    return buildLyricsSet(exactCandidate);
   }
 
   const searchUrl = new URL("https://lrclib.net/api/search");
@@ -208,21 +233,31 @@ export const getLrcLibLyrics = async (title: string, artist: string) => {
   const payload = await requestLrcLibJson(searchUrl);
 
   if (!payload || !Array.isArray(payload)) {
-    return null;
+    return exactCandidate ? buildLyricsSet(exactCandidate) : null;
   }
 
-  const candidate = findBestCandidate(payload, title, artist);
+  const candidates = payload.filter(hasLyricsData);
+  const candidate = findBestCandidate(
+    candidates,
+    title,
+    artist,
+    durationSeconds
+  );
 
   if (!candidate) {
-    return null;
+    return exactCandidate ? buildLyricsSet(exactCandidate) : null;
   }
 
   return buildLyricsSet(candidate);
 };
 
-export const searchLyrics = async (title: string, author: string): Promise<LyricsSet> => {
+export const searchLyrics = async (
+  title: string,
+  author: string,
+  durationSeconds?: number
+): Promise<LyricsSet> => {
   try {
-    const result = await getLrcLibLyrics(title, author);
+    const result = await getLrcLibLyrics(title, author, durationSeconds);
 
     if (!result) {
       return {

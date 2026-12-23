@@ -90,6 +90,12 @@ function normalizeMusic(value: unknown): Music | null {
           author: value.lyricsSearch.author,
         }
       : undefined;
+  const durationSeconds =
+    typeof value.durationSeconds === "number" &&
+    Number.isFinite(value.durationSeconds) &&
+    value.durationSeconds > 0
+        ? value.durationSeconds
+        : undefined;
 
   return {
     id,
@@ -106,6 +112,7 @@ function normalizeMusic(value: unknown): Music | null {
     ...(typeof value.thumbnailLarge === "string"
       ? { thumbnailLarge: value.thumbnailLarge }
       : {}),
+    ...(durationSeconds ? { durationSeconds } : {}),
     ...(lyrics ? { lyrics } : {}),
     ...(lyricsSearch ? { lyricsSearch } : {}),
     playlists,
@@ -138,6 +145,7 @@ function sameLibrary(current: Music[], next: Music[]): boolean {
         music.playCount === nextMusic.playCount &&
         music.lastPlayed === nextMusic.lastPlayed &&
         music.link === nextMusic.link &&
+        music.durationSeconds === nextMusic.durationSeconds &&
         music.lyricsSearch?.title === nextMusic.lyricsSearch?.title &&
         music.lyricsSearch?.author === nextMusic.lyricsSearch?.author &&
         JSON.stringify(music.lyrics) === JSON.stringify(nextMusic.lyrics)

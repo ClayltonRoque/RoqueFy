@@ -32,6 +32,27 @@ export async function findMusicInLibrary(
     return library.find((music) => music.id === musicId);
 }
 
+export async function updateMusicDuration(
+    musicId: string,
+    durationSeconds: number
+): Promise<void> {
+    if (!Number.isFinite(durationSeconds) || durationSeconds <= 0) {
+        throw new Error("A duração da música é inválida.");
+    }
+
+    const library = await readList<Music>(MUSICS_KEY);
+    const musicIndex = library.findIndex((music) => music.id === musicId);
+    if (musicIndex < 0) {
+        throw new Error("A música não foi encontrada na biblioteca.");
+    }
+
+    library[musicIndex] = {
+        ...library[musicIndex],
+        durationSeconds: Math.round(durationSeconds),
+    };
+    await AsyncStorage.setItem(MUSICS_KEY, JSON.stringify(library));
+}
+
 export async function updateMusicLyrics(
     musicId: string,
     lyrics: NonNullable<Music["lyrics"]>,
@@ -70,7 +91,11 @@ export async function addMusicToLibrary(link: string): Promise<{
         throw new Error("Esta música já está na biblioteca.");
     }
 
-    const supplementalLyrics = await searchLyrics(title, author);
+    const supplementalLyrics = await searchLyrics(
+        title,
+        author,
+        video.durationSeconds
+    );
     const thumbnailUrls = getYouTubeThumbnailUrls(video.snippet.thumbnails);
     const music: Music = {
         id: video.id,
@@ -83,6 +108,9 @@ export async function addMusicToLibrary(link: string): Promise<{
         thumbnail: thumbnailUrls.medium,
         thumbnailSmall: thumbnailUrls.small,
         thumbnailLarge: thumbnailUrls.large,
+        ...(typeof video.durationSeconds === "number"
+            ? { durationSeconds: video.durationSeconds }
+            : {}),
         lyrics: {
             native: "",
             ...supplementalLyrics,
@@ -120,6 +148,9 @@ export async function addMusicToPlaylist(
         thumbnail: thumbnailUrls.medium,
         thumbnailSmall: thumbnailUrls.small,
         thumbnailLarge: thumbnailUrls.large,
+        ...(typeof video.durationSeconds === "number"
+            ? { durationSeconds: video.durationSeconds }
+            : {}),
         playlists: [{ id: playlistId, title: playlistTitle }],
         playCount: 0,
         lastPlayed: "",
