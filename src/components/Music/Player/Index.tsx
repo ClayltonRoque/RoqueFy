@@ -41,7 +41,8 @@ export default function MusicPlayerHost() {
     const currentMusic = queue[currentIndex];
     const videoId = currentMusic ? getYouTubeId(currentMusic.link) : null;
 
-    const { expansion, containerStyle } = usePlayerLayout(isDetailsRoute);
+    const { expansion, containerStyle, dragPanHandlers } =
+        usePlayerLayout(isDetailsRoute);
 
     const {
         playerRef,
@@ -87,7 +88,8 @@ export default function MusicPlayerHost() {
 
     return (
         <Animated.View
-            pointerEvents={isDetailsRoute ? "none" : "box-none"}
+            {...dragPanHandlers}
+            pointerEvents={isDetailsRoute ? "none" : "auto"}
             style={isDetailsRoute ? HIDDEN_PLAYER_STYLE : containerStyle}
         >
             <PlayerCard

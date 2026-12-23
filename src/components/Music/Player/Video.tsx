@@ -22,7 +22,7 @@ export default function PlayerVideo({
     onError,
 }: PlayerVideoProps) {
     return (
-        <View className="items-center justify-center">
+        <View pointerEvents="none" className="items-center justify-center">
             {videoId ? (
                 <YoutubePlayerView
                     videoId={videoId}
