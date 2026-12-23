@@ -27,6 +27,7 @@ export default {
     extra: {
       YOUTUBE_API_KEY: process.env.YOUTUBE_API_KEY,
       GENIUS_API_KEY: process.env.GENIUS_API_KEY,
+      ENABLE_LYRICA_SEARCH: process.env.ENABLE_LYRICA_SEARCH === "true",
       eas: {
         projectId: "40d166c1-5f5b-49d5-8c31-ca272a2bdae1",
       },

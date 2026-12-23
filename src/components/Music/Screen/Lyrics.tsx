@@ -1,9 +1,15 @@
 import { searchLyrics as searchGeniusLyrics } from "@/src/services/geniusApi";
 import { searchLyrics as searchLrcLibLyrics } from "@/src/services/lrclibApi";
 import {
+    isLyricaSearchEnabled,
+    searchLyricaLyrics,
+} from "@/src/services/lyricaApi";
+import {
     findMusicInLibrary,
+    updateMusicDuration,
     updateMusicLyrics,
 } from "@/src/services/musicService";
+import { fetchYouTubeData } from "@/src/services/youtubeApi";
 import { useAppSelector } from "@/src/store/hooks";
 import type { LyricsLanguage, LyricsSet, Music } from "@/src/types/main";
 import { Feather } from "@expo/vector-icons";
@@ -108,6 +114,7 @@ function MusicLyrics({ musicId, title, author }: MusicLyricsProps) {
     const playbackPositionMs = useAppSelector((state) => state.player.playbackPositionMs);
 
     const [lyrics, setLyrics] = useState<Partial<LyricsSet>>({});
+    const [trackDurationSeconds, setTrackDurationSeconds] = useState<number>();
     const [lyricsTitle, setLyricsTitle] = useState(title);
     const [lyricsAuthor, setLyricsAuthor] = useState(author);
     const [lyricsLoading, setLyricsLoading] = useState(false);
@@ -119,10 +126,15 @@ function MusicLyrics({ musicId, title, author }: MusicLyricsProps) {
 
     const lyricsScrollRef = useRef<ScrollView>(null);
     const lyricLineOffsets = useRef<number[]>([]);
+    const currentMusic = queue[currentIndex];
+    const currentMusicDurationSeconds = currentMusic?.durationSeconds;
+    const currentMusicLink = currentMusic?.link;
+    const isCurrentTrack = currentMusic?.id === musicId;
 
     const fetchLyrics = useCallback(async (
         nextTitle: string,
         nextAuthor: string,
+        durationSeconds?: number,
         preserveExisting = false
     ): Promise<LyricsSet | null> => {
         const normalizedTitle = nextTitle.trim();
@@ -138,19 +150,48 @@ function MusicLyrics({ musicId, title, author }: MusicLyricsProps) {
             const { native, romanized, syncedLyrics } = await searchLrcLibLyrics(
                 normalizedTitle,
                 normalizedAuthor,
+                durationSeconds,
             );
 
-            const initialLyrics = createInitialLyrics(native, romanized, syncedLyrics);
+            let lyricaLyrics: LyricsSet | null = null;
+            if (
+                isLyricaSearchEnabled &&
+                (!native.trim() || !syncedLyrics?.length)
+            ) {
+                try {
+                    lyricaLyrics = await searchLyricaLyrics(
+                        normalizedTitle,
+                        normalizedAuthor,
+                        durationSeconds,
+                    );
+                } catch (error) {
+                    console.warn("Lyrica lyrics fallback failed.", error);
+                }
+            }
+
+            const resolvedNative =
+                native.trim() ? native : lyricaLyrics?.native || "";
+            const resolvedRomanized =
+                romanized.trim() ? romanized : lyricaLyrics?.romanized || "";
+            const resolvedSyncedLyrics =
+                syncedLyrics?.length
+                    ? syncedLyrics
+                    : lyricaLyrics?.syncedLyrics ?? [];
+            const initialLyrics = createInitialLyrics(
+                resolvedNative,
+                resolvedRomanized,
+                resolvedSyncedLyrics,
+            );
 
             if (!preserveExisting) {
                 setLyrics({
                     ...initialLyrics,
-                    native: native || LYRICS_NOT_FOUND_MESSAGE,
+                    native: resolvedNative || LYRICS_NOT_FOUND_MESSAGE,
                 });
                 setHasGeniusRomanized(false);
             }
 
-            if (native) {
+            if (resolvedNative) {
                 setActiveLyrics("native");
                 setSearchModalVisible(false);
             }
@@ -158,13 +199,14 @@ function MusicLyrics({ musicId, title, author }: MusicLyricsProps) {
             const geniusLyrics = await searchGeniusLyrics(
                 normalizedTitle,
                 normalizedAuthor,
-                syncedLyrics ?? [],
+                resolvedSyncedLyrics,
             );
 
             const updatedLyrics: LyricsSet = {
                 ...initialLyrics,
-                native: native || LYRICS_NOT_FOUND_MESSAGE,
-                romanized: geniusLyrics.romanized || initialLyrics.romanized || "",
+                native: resolvedNative || LYRICS_NOT_FOUND_MESSAGE,
+                romanized:
+                    geniusLyrics.romanized || initialLyrics.romanized || "",
                 english: geniusLyrics.english || "",
                 español: geniusLyrics.español || "",
                 русский: geniusLyrics.русский || "",
@@ -191,7 +233,14 @@ function MusicLyrics({ musicId, title, author }: MusicLyricsProps) {
     }, []);
 
     const updateLyrics = useCallback(async (nextTitle: string, nextAuthor: string) => {
-        const updatedLyrics = await fetchLyrics(nextTitle, nextAuthor);
+        const updatedLyrics = await fetchLyrics(
+            nextTitle,
+            nextAuthor,
+            trackDurationSeconds ??
+                (isCurrentTrack && currentMusicDurationSeconds
+                    ? currentMusicDurationSeconds
+                    : undefined)
+        );
         if (!updatedLyrics) return;
 
         try {
@@ -207,12 +256,13 @@ function MusicLyrics({ musicId, title, author }: MusicLyricsProps) {
                     : "A letra foi encontrada, mas não foi possível salvá-la."
             );
         }
-    }, [fetchLyrics, musicId]);
+    }, [currentMusicDurationSeconds, fetchLyrics, isCurrentTrack, musicId, trackDurationSeconds]);
 
     useEffect(() => {
         let isActive = true;
 
         async function loadLyrics() {
+            setTrackDurationSeconds(undefined);
             let savedMusic: Music | undefined;
             try {
                 savedMusic = await findMusicInLibrary(musicId);
@@ -240,6 +290,41 @@ function MusicLyrics({ musicId, title, author }: MusicLyricsProps) {
                     : author;
             const savedLyrics = savedMusic?.lyrics;
             const preserveSavedLyrics = hasLyricsContent(savedLyrics);
+            let durationSeconds =
+                savedMusic?.durationSeconds ??
+                (isCurrentTrack ? currentMusicDurationSeconds : undefined);
+
+            if (!durationSeconds) {
+                const musicLink =
+                    savedMusic?.link ?? (isCurrentTrack ? currentMusicLink : undefined);
+                if (musicLink) {
+                    try {
+                        const video = await fetchYouTubeData(musicLink);
+                        durationSeconds = video.durationSeconds;
+                        if (durationSeconds && savedMusic) {
+                            try {
+                                await updateMusicDuration(musicId, durationSeconds);
+                            } catch (error) {
+                                Alert.alert(
+                                    "Aviso",
+                                    error instanceof Error
+                                        ? `Duração encontrada, mas não foi possível salvá-la: ${error.message}`
+                                        : "Duração encontrada, mas não foi possível salvá-la."
+                                );
+                            }
+                        }
+                    } catch (error) {
+                        Alert.alert(
+                            "Aviso",
+                            error instanceof Error
+                                ? `Não foi possível obter a duração da música: ${error.message}`
+                                : "Não foi possível obter a duração da música."
+                        );
+                    }
+                }
+            }
+            if (!isActive) return;
+            setTrackDurationSeconds(durationSeconds);
 
             setLyricsTitle(searchTitle);
             setLyricsAuthor(searchAuthor);
@@ -254,6 +339,7 @@ function MusicLyrics({ musicId, title, author }: MusicLyricsProps) {
             const updatedLyrics = await fetchLyrics(
                 searchTitle,
                 searchAuthor,
+                durationSeconds,
                 preserveSavedLyrics
             );
             if (!isActive || !savedMusic || !updatedLyrics) return;
@@ -279,14 +365,20 @@ function MusicLyrics({ musicId, title, author }: MusicLyricsProps) {
         return () => {
             isActive = false;
         };
-    }, [author, fetchLyrics, musicId, title]);
+    }, [
+        author,
+        currentMusicDurationSeconds,
+        currentMusicLink,
+        fetchLyrics,
+        isCurrentTrack,
+        musicId,
+        title,
+    ]);
 
     const currentLyrics = lyrics[activeLyrics];
     const hasCurrentLyrics = hasLyricsContent(lyrics);
 
     const isLyricsNotFound = lyrics.native === LYRICS_NOT_FOUND_MESSAGE;
-
-    const isCurrentTrack = queue[currentIndex]?.id === musicId;
 
     const activeSyncedLyrics = getActiveSyncedLyrics(lyrics, activeLyrics, hasGeniusRomanized);
 
