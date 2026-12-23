@@ -32,6 +32,26 @@ export async function findMusicInLibrary(
     return library.find((music) => music.id === musicId);
 }
 
+export async function updateMusicLyrics(
+    musicId: string,
+    lyrics: NonNullable<Music["lyrics"]>,
+    lyricsSearch: NonNullable<Music["lyricsSearch"]>
+): Promise<void> {
+    const library = await readList<Music>(MUSICS_KEY);
+    const musicIndex = library.findIndex((music) => music.id === musicId);
+
+    if (musicIndex < 0) {
+        throw new Error("A música não foi encontrada na biblioteca.");
+    }
+
+    library[musicIndex] = {
+        ...library[musicIndex],
+        lyrics,
+        lyricsSearch,
+    };
+    await AsyncStorage.setItem(MUSICS_KEY, JSON.stringify(library));
+}
+
 export async function addMusicToLibrary(link: string): Promise<{
     music: Music;
     library: Music[];

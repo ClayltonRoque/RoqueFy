@@ -1,10 +1,20 @@
 import { searchLyrics as searchGeniusLyrics } from "@/src/services/geniusApi";
 import { searchLyrics as searchLrcLibLyrics } from "@/src/services/lrclibApi";
+import {
+    findMusicInLibrary,
+    updateMusicLyrics,
+} from "@/src/services/musicService";
 import { useAppSelector } from "@/src/store/hooks";
-import type { LyricsLanguage, LyricsSet } from "@/src/types/main";
+import type { LyricsLanguage, LyricsSet, Music } from "@/src/types/main";
 import { Feather } from "@expo/vector-icons";
 import { memo, useCallback, useEffect, useRef, useState } from "react";
-import { ScrollView, Text, TouchableOpacity, View } from "react-native";
+import {
+    Alert,
+    ScrollView,
+    Text,
+    TouchableOpacity,
+    View,
+} from "react-native";
 import { toRomaji } from "wanakana";
 import SelectLanguageModal from "../Modal/SelectLanguage";
 import UpdateLyricsModal from "../Modal/UpdateLyrics";
@@ -16,6 +26,41 @@ type MusicLyricsProps = {
 };
 
 const LYRICS_NOT_FOUND_MESSAGE = "Letra não encontrada.";
+
+function hasLyricsContent(lyrics?: Partial<LyricsSet>) {
+    const hasText = [
+        lyrics?.native,
+        lyrics?.romanized,
+        lyrics?.english,
+        lyrics?.español,
+        lyrics?.русский,
+    ].some((text) =>
+        Boolean(text?.trim() && text !== LYRICS_NOT_FOUND_MESSAGE)
+    );
+
+    return (
+        hasText ||
+        Boolean(lyrics?.syncedLyrics?.length) ||
+        Object.values(lyrics?.syncedLyricsByLanguage ?? {}).some(
+            (lines) => Boolean(lines?.length)
+        )
+    );
+}
+
+function getFirstLyricsLanguage(lyrics: LyricsSet): LyricsLanguage {
+    const languages: LyricsLanguage[] = [
+        "native",
+        "romanized",
+        "english",
+        "español",
+        "русский",
+    ];
+
+    return languages.find((language) => {
+        const text = lyrics[language];
+        return Boolean(text?.trim() && text !== LYRICS_NOT_FOUND_MESSAGE);
+    }) ?? "native";
+}
 
 const formatPlaybackTime = (milliseconds: number) => {
     const totalSeconds = Math.floor(Math.max(0, milliseconds) / 1000);
@@ -75,11 +120,15 @@ function MusicLyrics({ musicId, title, author }: MusicLyricsProps) {
     const lyricsScrollRef = useRef<ScrollView>(null);
     const lyricLineOffsets = useRef<number[]>([]);
 
-    const fetchLyrics = useCallback(async (nextTitle: string, nextAuthor: string) => {
+    const fetchLyrics = useCallback(async (
+        nextTitle: string,
+        nextAuthor: string,
+        preserveExisting = false
+    ): Promise<LyricsSet | null> => {
         const normalizedTitle = nextTitle.trim();
         const normalizedAuthor = nextAuthor.trim();
 
-        if (!normalizedTitle || !normalizedAuthor) return;
+        if (!normalizedTitle || !normalizedAuthor) return null;
 
         setLyricsLoading(true);
         setLyricsTitle(normalizedTitle);
@@ -93,17 +142,18 @@ function MusicLyrics({ musicId, title, author }: MusicLyricsProps) {
 
             const initialLyrics = createInitialLyrics(native, romanized, syncedLyrics);
 
-            setLyrics({
-                ...initialLyrics,
-                native: native || LYRICS_NOT_FOUND_MESSAGE,
-            });
-            setHasGeniusRomanized(false);
+            if (!preserveExisting) {
+                setLyrics({
+                    ...initialLyrics,
+                    native: native || LYRICS_NOT_FOUND_MESSAGE,
+                });
+                setHasGeniusRomanized(false);
+            }
 
             if (native) {
                 setActiveLyrics("native");
                 setSearchModalVisible(false);
             }
-            setLyricsLoading(false);
 
             const geniusLyrics = await searchGeniusLyrics(
                 normalizedTitle,
@@ -111,32 +161,128 @@ function MusicLyrics({ musicId, title, author }: MusicLyricsProps) {
                 syncedLyrics ?? [],
             );
 
-            setLyrics((currentLyrics) => ({
-                ...currentLyrics,
-                romanized: geniusLyrics.romanized || currentLyrics.romanized || "",
+            const updatedLyrics: LyricsSet = {
+                ...initialLyrics,
+                native: native || LYRICS_NOT_FOUND_MESSAGE,
+                romanized: geniusLyrics.romanized || initialLyrics.romanized || "",
                 english: geniusLyrics.english || "",
                 español: geniusLyrics.español || "",
                 русский: geniusLyrics.русский || "",
                 syncedLyricsByLanguage: geniusLyrics.syncedLyricsByLanguage,
-            }));
-
-            setHasGeniusRomanized(Boolean(geniusLyrics.romanized));
+            };
+            const hasLyrics = hasLyricsContent(updatedLyrics);
+            if (hasLyrics || !preserveExisting) {
+                setLyrics(updatedLyrics);
+                setHasGeniusRomanized(Boolean(geniusLyrics.romanized));
+            }
+            if (hasLyrics) {
+                setActiveLyrics(getFirstLyricsLanguage(updatedLyrics));
+            }
+            return hasLyrics ? updatedLyrics : null;
         } catch {
-            setLyrics({ native: LYRICS_NOT_FOUND_MESSAGE, romanized: "" });
-            setHasGeniusRomanized(false);
-
+            if (!preserveExisting) {
+                setLyrics({ native: LYRICS_NOT_FOUND_MESSAGE, romanized: "" });
+                setHasGeniusRomanized(false);
+            }
+            return null;
         } finally {
             setLyricsLoading(false);
         }
     }, []);
 
-    useEffect(() => {
-        if (title && author) {
-            void fetchLyrics(title, author);
+    const updateLyrics = useCallback(async (nextTitle: string, nextAuthor: string) => {
+        const updatedLyrics = await fetchLyrics(nextTitle, nextAuthor);
+        if (!updatedLyrics) return;
+
+        try {
+            await updateMusicLyrics(musicId, updatedLyrics, {
+                title: nextTitle.trim(),
+                author: nextAuthor.trim(),
+            });
+        } catch (error) {
+            Alert.alert(
+                "Erro",
+                error instanceof Error
+                    ? `A letra foi encontrada, mas não foi possível salvá-la: ${error.message}`
+                    : "A letra foi encontrada, mas não foi possível salvá-la."
+            );
         }
-    }, [author, fetchLyrics, title]);
+    }, [fetchLyrics, musicId]);
+
+    useEffect(() => {
+        let isActive = true;
+
+        async function loadLyrics() {
+            let savedMusic: Music | undefined;
+            try {
+                savedMusic = await findMusicInLibrary(musicId);
+            } catch (error) {
+                if (isActive) {
+                    Alert.alert(
+                        "Erro",
+                        error instanceof Error
+                            ? `Não foi possível carregar a letra salva: ${error.message}`
+                            : "Não foi possível carregar a letra salva."
+                    );
+                }
+            }
+            if (!isActive) return;
+
+            const savedSearchTitle = savedMusic?.lyricsSearch?.title;
+            const savedSearchAuthor = savedMusic?.lyricsSearch?.author;
+            const searchTitle =
+                typeof savedSearchTitle === "string" && savedSearchTitle.trim()
+                    ? savedSearchTitle.trim()
+                    : title;
+            const searchAuthor =
+                typeof savedSearchAuthor === "string" && savedSearchAuthor.trim()
+                    ? savedSearchAuthor.trim()
+                    : author;
+            const savedLyrics = savedMusic?.lyrics;
+            const preserveSavedLyrics = hasLyricsContent(savedLyrics);
+
+            setLyricsTitle(searchTitle);
+            setLyricsAuthor(searchAuthor);
+            if (preserveSavedLyrics && savedLyrics) {
+                setLyrics(savedLyrics);
+                setHasGeniusRomanized(
+                    Boolean(savedLyrics.syncedLyricsByLanguage?.romanized?.length)
+                );
+                setActiveLyrics(getFirstLyricsLanguage(savedLyrics));
+            }
+
+            const updatedLyrics = await fetchLyrics(
+                searchTitle,
+                searchAuthor,
+                preserveSavedLyrics
+            );
+            if (!isActive || !savedMusic || !updatedLyrics) return;
+
+            try {
+                await updateMusicLyrics(musicId, updatedLyrics, {
+                    title: searchTitle.trim(),
+                    author: searchAuthor.trim(),
+                });
+            } catch (error) {
+                if (isActive) {
+                    Alert.alert(
+                        "Erro",
+                        error instanceof Error
+                            ? `A letra foi encontrada, mas não foi possível salvá-la: ${error.message}`
+                            : "A letra foi encontrada, mas não foi possível salvá-la."
+                    );
+                }
+            }
+        }
+
+        void loadLyrics();
+        return () => {
+            isActive = false;
+        };
+    }, [author, fetchLyrics, musicId, title]);
 
     const currentLyrics = lyrics[activeLyrics];
+    const hasCurrentLyrics = hasLyricsContent(lyrics);
 
     const isLyricsNotFound = lyrics.native === LYRICS_NOT_FOUND_MESSAGE;
 
@@ -177,10 +323,17 @@ function MusicLyrics({ musicId, title, author }: MusicLyricsProps) {
             <ScrollView ref={lyricsScrollRef} className="flex-1 w-full">
                 <View className="items-center gap-2 px-1 pb-4 pt-2">
                     {lyricsLoading ? (
-                        <Text className="px-3 pb-2 text-center text-xl leading-6 text-[#ccc]">
-                            Buscando letra...
-                        </Text>
-                    ) : activeSyncedLyrics.length ? (
+                        hasCurrentLyrics ? (
+                            <Text className="pb-2 text-center text-xs text-white/45">
+                                Atualizando letra...
+                            </Text>
+                        ) : (
+                            <Text className="px-3 pb-2 text-center text-xl leading-6 text-[#ccc]">
+                                Buscando letra...
+                            </Text>
+                        )
+                    ) : null}
+                    {(!lyricsLoading || hasCurrentLyrics) && activeSyncedLyrics.length ? (
                         <View className="w-full items-center">
                             {activeSyncedLyrics.map((line, index) => (
                                 <View
@@ -236,11 +389,12 @@ function MusicLyrics({ musicId, title, author }: MusicLyricsProps) {
                                 </View>
                             ))}
                         </View>
-                    ) : (
+                    ) : null}
+                    {(!lyricsLoading || hasCurrentLyrics) && !activeSyncedLyrics.length ? (
                         <Text className="px-3 pb-2 pt-8 text-center text-lg leading-7 text-white/55">
                             {currentLyrics || "Letra não disponível."}
                         </Text>
-                    )}
+                    ) : null}
                     {isLyricsNotFound && !lyricsLoading ? (
                         <TouchableOpacity
                             className="mt-6 flex-row items-center justify-center gap-2 rounded-lg bg-primary px-4 py-3"
@@ -267,7 +421,7 @@ function MusicLyrics({ musicId, title, author }: MusicLyricsProps) {
                 author={lyricsAuthor}
                 loading={lyricsLoading}
                 onClose={() => setSearchModalVisible(false)}
-                onSearch={fetchLyrics}
+                onSearch={updateLyrics}
                 title={lyricsTitle}
                 visible={searchModalVisible}
             />

@@ -10,6 +10,10 @@ export type Music = {
   thumbnailSmall?: string;
   thumbnailLarge?: string;
   lyrics?: LyricsSet;
+  lyricsSearch?: {
+    title: string;
+    author: string;
+  };
   playlists: { id: string; title: string }[];
   playCount: number;
   lastPlayed: string;
