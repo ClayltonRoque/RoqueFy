@@ -1,4 +1,5 @@
 import type { Music } from "@/src/types/main";
+import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   FlatList,
@@ -15,7 +16,7 @@ interface JukeboxProps {
 }
 
 const PAGE_SIZE = 9;
-const PAGE_HEIGHT = 380;
+const PAGE_HEIGHT = 360;
 
 export default function Jukebox({ musics, onMusicPress }: JukeboxProps) {
   const { width: windowWidth } = useWindowDimensions();
@@ -46,17 +47,24 @@ export default function Jukebox({ musics, onMusicPress }: JukeboxProps) {
   }
 
   return (
-    <View className="w-full items-center">
-      <Text className="mb-5 ml-1 self-start text-xl font-bold text-white">
-        JukeBox
-      </Text>
+    <View className="mb-5 w-full">
+      <View className="mb-3 flex-row items-center justify-between px-1">
+        <Text className="text-xl font-bold text-white">JukeBox</Text>
+        <Text className="rounded-full bg-[#2d2d44] px-3 py-1 text-xs font-semibold text-[#b3b3d1]">
+          {musics.length} músicas
+        </Text>
+      </View>
       {pages.length === 0 ? (
         <View
-          className="min-h-[380px] items-center justify-center"
-          style={{ width: pageWidth }}
+          className="h-[360px] items-center justify-center rounded-2xl border border-[#3c3c4c] bg-[#2d2d44] px-6"
+          style={{ width: pageWidth, height: PAGE_HEIGHT }}
         >
-          <Text className="text-center text-[15px] text-[#b3b3d1]">
-            Adicione músicas para montar sua jukebox.
+          <MaterialIcons name="library-music" size={42} color="#8E8E93" />
+          <Text className="mt-3 text-center text-sm font-semibold text-white">
+            Sua JukeBox está vazia
+          </Text>
+          <Text className="mt-1 text-center text-sm text-[#b3b3d1]">
+            Adicione músicas à biblioteca para começar.
           </Text>
         </View>
       ) : (
@@ -67,12 +75,12 @@ export default function Jukebox({ musics, onMusicPress }: JukeboxProps) {
             keyExtractor={(_, index) => `jukebox-page-${index}`}
             renderItem={({ item }) => (
               <View
-                className="h-[380px] flex-row flex-wrap content-center items-center justify-center"
+                className="h-[360px] flex-row flex-wrap content-center items-center justify-center gap-x-2 gap-y-2 rounded-2xl border border-[#3c3c4c] bg-[#2d2d44] p-3"
                 style={{ width: pageWidth, height: PAGE_HEIGHT }}
               >
                 {item.map((music) => (
                   <View
-                    className="m-[2px] w-[31%] max-w-[110px] items-center justify-center"
+                    className="w-[31%] max-w-[106px]"
                     key={music.id}
                   >
                     <JukeboxCard music={music} onPress={() => onMusicPress(music)} />
@@ -99,15 +107,15 @@ export default function Jukebox({ musics, onMusicPress }: JukeboxProps) {
             }}
           />
           {pages.length > 1 && (
-            <View className="mt-2 flex-row items-center justify-center">
+            <View className="mt-3 flex-row items-center justify-center">
               {pages.map((_, pageIndex) => (
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel={`Ir para página ${pageIndex + 1}`}
                   key={`dot-${pageIndex}`}
                   onPress={() => scrollToPage(pageIndex)}
-                  className={`mx-1 h-[10px] w-[10px] rounded-full ${
-                    pageIndex === activePage ? "bg-white" : "bg-[#888]"
+                  className={`mx-1 h-2 w-2 rounded-full ${
+                    pageIndex === activePage ? "bg-[#C116C8]" : "bg-[#5c5c70]"
                   }`}
                 />
               ))}

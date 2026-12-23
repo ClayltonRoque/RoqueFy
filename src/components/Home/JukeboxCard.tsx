@@ -19,7 +19,7 @@ export default React.memo(function JukeboxCard({
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={`Tocar ${music.title}`}
-      className="w-full items-center active:opacity-80"
+      className="w-full overflow-hidden rounded-xl active:opacity-80"
       onPress={onPress}
     >
       {thumbnail ? (
@@ -28,20 +28,20 @@ export default React.memo(function JukeboxCard({
           style={{
             width: "100%",
             aspectRatio: 1,
-            marginBottom: 8,
-            borderRadius: 8,
+            borderRadius: 12,
+            backgroundColor: "#41415a",
           }}
           contentFit="cover"
           cachePolicy="memory-disk"
           transition={200}
         />
       ) : (
-        <View className="mb-2 aspect-square w-full items-center justify-center rounded-lg bg-[#444]">
-          <Text className="text-center text-[13px] text-white">Sem imagem</Text>
+        <View className="aspect-square w-full items-center justify-center rounded-xl bg-[#41415a]">
+          <Text className="text-[28px] text-white">♪</Text>
         </View>
       )}
       <Text
-        className="absolute bottom-2 left-1 right-1 overflow-hidden rounded bg-black/60 px-1 text-center text-xs font-bold text-white"
+        className="absolute bottom-1 left-1 right-1 overflow-hidden rounded-md bg-black/70 px-1.5 py-1 text-center text-[11px] font-semibold text-white"
         numberOfLines={1}
         ellipsizeMode="tail"
       >

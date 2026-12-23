@@ -290,14 +290,6 @@ export default function App() {
               showsVerticalScrollIndicator={false}
             >
               <Jukebox musics={jukeboxMusics} onMusicPress={handleMusicPress} />
-              {jukeboxMusics.length === 0 && !loadError ? (
-                <View className="mt-8 items-center">
-                  <MaterialDesignIcons name="music" size={48} color="#fff" />
-                  <Text className="mt-4 text-center text-white">
-                    Adicione músicas à biblioteca para preencher sua JukeBox.
-                  </Text>
-                </View>
-              ) : null}
               {musics.length > 0 ? (
                 <MusicCarousel
                   title="Mais Tocadas"
