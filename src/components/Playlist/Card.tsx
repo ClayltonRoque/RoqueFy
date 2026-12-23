@@ -77,7 +77,6 @@ const styles = StyleSheet.create({
   },
   cardInfoCol: {
     flex: 1,
-    marginLeft: 9,
     justifyContent: "flex-start",
   },
   thumbGridWrapperRow: {

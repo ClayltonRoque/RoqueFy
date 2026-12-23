@@ -1,4 +1,7 @@
 import PlaylistList from "@/src/components/Playlist/List";
+import PlaylistFilters, {
+    type PlaylistViewMode,
+} from "@/src/components/Playlist/Filters";
 import FormMidiaModal from "@/src/shared/components/FormMidiaModal";
 import Header from "@/src/shared/components/Header";
 import PlaylistActionModal from "@/src/shared/components/PlaylistActionModal";
@@ -25,6 +28,8 @@ export default function PlaylistsScreen() {
     );
     const [modalVisible, setModalVisible] = useState(false);
     const [editModalVisible, setEditModalVisible] = useState(false);
+    const [searchQuery, setSearchQuery] = useState("");
+    const [viewMode, setViewMode] = useState<PlaylistViewMode>("default");
 
     function openActionModal(playlistId: string) {
         setSelectedPlaylistId(playlistId);
@@ -54,11 +59,21 @@ export default function PlaylistsScreen() {
     const selectedPlaylist = playlists.find(
         (playlist) => playlist.id === selectedPlaylistId
     );
+    const normalizedQuery = searchQuery.trim().toLowerCase();
+    const filteredPlaylists = playlists.filter((playlist) =>
+        playlist.title.toLowerCase().includes(normalizedQuery)
+    );
 
     return (
         <View style={{ flex: 1 }}>
             <Header />
             <View style={styles.container}>
+                <PlaylistFilters
+                    query={searchQuery}
+                    onQueryChange={setSearchQuery}
+                    mode={viewMode}
+                    onModeChange={setViewMode}
+                />
                 {playlists.length === 0 ? (
                     <TouchableOpacity
                         style={styles.emptyState}
@@ -69,20 +84,26 @@ export default function PlaylistsScreen() {
                         <Text style={styles.emptyTitle}>Adicione sua primeira playlist</Text>
                         <Text style={styles.emptySubtitle}>Clique aqui para começar</Text>
                     </TouchableOpacity>
+                ) : filteredPlaylists.length === 0 ? (
+                    <View style={styles.emptyState}>
+                        <MaterialIcons name="search-off" size={48} color="#b3b3d1" />
+                        <Text style={styles.emptyTitle}>Nenhuma playlist encontrada</Text>
+                        <Text style={styles.emptySubtitle}>Tente buscar por outro nome</Text>
+                    </View>
                 ) : (
-                    <>
-                        <PlaylistList
-                            playlists={playlists}
-                            onMenuPress={openActionModal}
-                        />
-                        <TouchableOpacity
-                            style={styles.fab}
-                            onPress={() => setModalVisible(true)}
-                            activeOpacity={0.85}
-                        >
-                            <MaterialIcons name="playlist-add" size={32} color="white" />
-                        </TouchableOpacity>
-                    </>
+                    <PlaylistList
+                        playlists={filteredPlaylists}
+                        onMenuPress={openActionModal}
+                    />
+                )}
+                {playlists.length > 0 && (
+                    <TouchableOpacity
+                        style={styles.fab}
+                        onPress={() => setModalVisible(true)}
+                        activeOpacity={0.85}
+                    >
+                        <MaterialIcons name="playlist-add" size={32} color="white" />
+                    </TouchableOpacity>
                 )}
                 <PlaylistActionModal
                     visible={actionModalVisible}
@@ -136,7 +157,7 @@ const styles = StyleSheet.create({
     container: {
         flex: 1,
         backgroundColor: "#22223b",
-        paddingVertical: "15%",
+        paddingTop: "10%",
         paddingHorizontal: "5%",
         alignItems: "center",
         width: "100%",

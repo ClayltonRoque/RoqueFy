@@ -59,6 +59,7 @@ export default function PlaylistList({
 const styles = StyleSheet.create({
     list: {
         width: "100%",
+        flex: 1,
     },
     content: {
         paddingBottom: 120,
