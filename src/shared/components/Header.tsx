@@ -1,4 +1,5 @@
 import RFYicon from '@/src/shared/assets/icons/roque-fy.png';
+import HeaderMenu from '@/src/shared/components/HeaderMenu';
 import React from 'react';
 import { Image, Text, View } from 'react-native';
 
@@ -11,11 +12,7 @@ export default function Header() {
                     RoqueFy
                 </Text>
             </View>
-            <View className='flex-row gap-1 items-center'>
-                <Text className='text-white text-sm'>
-                    Your favorite lyrics library
-                </Text>
-            </View>
+            <HeaderMenu />
         </View >
     )
 }
